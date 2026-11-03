@@ -1,0 +1,17 @@
+[ 1/14] OK  h-01      47721 ms  Revenue for the last 3 months, month by month
+[ 2/14] OK  h-02      27166 ms  How many sales were there 5 days ago?
+[ 3/14] OK  h-03      29645 ms  What was the average discount in 2023?
+[ 4/14] OK  h-04      49663 ms  Which product category brings in the largest estimated margi
+[ 5/14] OK  h-05      31805 ms  Margin rate by sales channel
+[ 6/14] OK  h-06      34450 ms  Units sold by payment method in 2023
+[ 7/14] OK  h-07      27821 ms  How many sales did returning customers make in November 2023
+[ 8/14] OK  h-08      40309 ms  Revenue yesterday compared with the day before yesterday
+[ 9/14] OK  h-09      24010 ms  Which product sold the most units overall?
+[10/14] OK  h-10      31692 ms  Average basket over the last 30 days
+[11/14] OK  h-11      23194 ms  Which sales rep has the lowest revenue?
+[12/14] OK  h-12      27584 ms  What percentage of orders were paid by Credit Card?
+[13/14] OK  h-13      36527 ms  Which region has the highest average discount?
+[14/14] OK  h-14      26352 ms  How many units did Charlie sell last month?
+
+14/14 passed (100.0%) · by type: {'sql': '14/14'}
+Report: C:\Users\<you>\Desktop\boussole-assistant-ventes\evals\report_heldout.md

@@ -1,0 +1,120 @@
+{
+  "summary": {
+    "model": "qwen2.5:7b",
+    "ref_date": "2024-01-01",
+    "n": 4,
+    "passed": 4,
+    "accuracy": 100.0,
+    "avg_ms": 36378,
+    "median_ms": 34706,
+    "avg_ms_no_refuse": 36378,
+    "by_type": {
+      "sql": "4/4"
+    },
+    "by_tag": {
+      "new": "4/4"
+    },
+    "numbers_verified": "4/4",
+    "overlaps": 0,
+    "holdout": true
+  },
+  "results": [
+    {
+      "id": "i-01",
+      "type": "sql",
+      "tags": [
+        "new"
+      ],
+      "question": "What was total revenue in October 2023?",
+      "standalone": "What was total revenue in October 2023?",
+      "passed": true,
+      "checks": {
+        "sql_exact": true,
+        "numbers_verified": true
+      },
+      "n_sql": 1,
+      "n_docs": 0,
+      "duration_ms": 47187,
+      "sql": [
+        "SELECT SUM(sales) AS revenue FROM sales WHERE strftime('%Y-%m', order_date) = '2023-10'"
+      ],
+      "gold": "SELECT ROUND(SUM(sales),2) FROM sales WHERE strftime('%Y-%m',order_date)='2023-10'",
+      "unsupported": [],
+      "answer": "The total revenue in October 2023 was $460,378.78.",
+      "notes": []
+    },
+    {
+      "id": "i-02",
+      "type": "sql",
+      "tags": [
+        "new"
+      ],
+      "question": "How many units of the Clothing category were sold in 2023?",
+      "standalone": "How many units of the Clothing category were sold in 2023?",
+      "passed": true,
+      "checks": {
+        "sql_exact": true,
+        "numbers_verified": true
+      },
+      "n_sql": 1,
+      "n_docs": 0,
+      "duration_ms": 28912,
+      "sql": [
+        "SELECT SUM(quantity) AS units_sold FROM sales WHERE strftime('%Y', order_date) = '2023' AND category = 'Clothing'"
+      ],
+      "gold": "SELECT SUM(quantity) FROM sales WHERE category='Clothing' AND strftime('%Y',order_date)='2023'",
+      "unsupported": [],
+      "answer": "In 2023, 6,911 units of the Clothing category were sold.",
+      "notes": []
+    },
+    {
+      "id": "i-03",
+      "type": "sql",
+      "tags": [
+        "new"
+      ],
+      "question": "Which region sold the fewest units?",
+      "standalone": "Which region sold the fewest units?",
+      "passed": true,
+      "checks": {
+        "sql_exact": true,
+        "answer_names_top": true,
+        "numbers_verified": true
+      },
+      "n_sql": 1,
+      "n_docs": 0,
+      "duration_ms": 30431,
+      "sql": [
+        "SELECT region FROM sales GROUP BY region ORDER BY SUM(quantity) LIMIT 1"
+      ],
+      "gold": "SELECT region, SUM(quantity) q FROM sales GROUP BY region ORDER BY q ASC LIMIT 1",
+      "unsupported": [],
+      "answer": "The region that sold the fewest units is South.",
+      "notes": []
+    },
+    {
+      "id": "i-04",
+      "type": "sql",
+      "tags": [
+        "new"
+      ],
+      "question": "Revenue for each of the last 3 days",
+      "standalone": "Revenue for each of the last 3 days",
+      "passed": true,
+      "checks": {
+        "sql_exact": true,
+        "numbers_verified": true
+      },
+      "n_sql": 1,
+      "n_docs": 0,
+      "duration_ms": 38980,
+      "sql": [
+        "SELECT order_date, ROUND(SUM(sales),2) AS revenue FROM sales WHERE order_date BETWEEN date('2024-01-01','-2 days') AND '2024-01-01' GROUP BY order_date ORDER BY order_date"
+      ],
+      "gold": "SELECT order_date, ROUND(SUM(sales),2) FROM sales WHERE order_date BETWEEN date('2024-01-01','-2 days') AND '2024-01-01' GROUP BY order_date",
+      "unsupported": [],
+      "answer": "The revenue for each of the last 3 days is as follows:\n\n- December 30, 2023: $26,107.95\n- December 31, 2023: $28,608.37\n- January 1, 2024: $19,328.01",
+      "notes": []
+    }
+  ]
+}

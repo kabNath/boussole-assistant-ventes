@@ -1,0 +1,150 @@
+[
+  {
+    "id": "i-01",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "What was total revenue in October 2023?",
+    "gold": "SELECT ROUND(SUM(sales),2) FROM sales WHERE strftime('%Y-%m',order_date)='2023-10'"
+  },
+  {
+    "id": "i-02",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "How many units of the Clothing category were sold in 2023?",
+    "gold": "SELECT SUM(quantity) FROM sales WHERE category='Clothing' AND strftime('%Y',order_date)='2023'"
+  },
+  {
+    "id": "i-03",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Which region sold the fewest units?",
+    "gold": "SELECT region, SUM(quantity) q FROM sales GROUP BY region ORDER BY q ASC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "i-04",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Revenue for each of the last 3 days",
+    "gold": "SELECT order_date, ROUND(SUM(sales),2) FROM sales WHERE order_date BETWEEN date('{ref}','-2 days') AND '{ref}' GROUP BY order_date"
+  },
+  {
+    "id": "i-05",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "What is the estimated margin of the Electronics category?",
+    "gold": "SELECT ROUND(SUM(profit),2) FROM sales WHERE category='Electronics'"
+  },
+  {
+    "id": "i-06",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Margin rate for the Furniture category",
+    "gold": "SELECT ROUND(SUM(profit)*100.0/SUM(unit_price*quantity),1) FROM sales WHERE category='Furniture'"
+  },
+  {
+    "id": "i-07",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Which sales rep has the highest average discount?",
+    "gold": "SELECT sales_rep, ROUND(AVG(discount)*100,1) d FROM sales GROUP BY sales_rep ORDER BY AVG(discount) DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "i-08",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "How many sales were made online in December 2023?",
+    "gold": "SELECT COUNT(*) FROM sales WHERE sales_channel='Online' AND strftime('%Y-%m',order_date)='2023-12'"
+  },
+  {
+    "id": "i-09",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Revenue by category in the West region",
+    "gold": "SELECT category, ROUND(SUM(sales),2) FROM sales WHERE region='West' GROUP BY category"
+  },
+  {
+    "id": "i-10",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "What was the average basket three days ago?",
+    "gold": "SELECT ROUND(AVG(sales),2) FROM sales WHERE order_date=date('{ref}','-3 days')"
+  },
+  {
+    "id": "i-11",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Which month of 2023 had the most units sold?",
+    "gold": "SELECT strftime('%Y-%m',order_date) m, SUM(quantity) q FROM sales WHERE strftime('%Y',order_date)='2023' GROUP BY m ORDER BY q DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "i-12",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "What share of units sold came from the Online channel?",
+    "gold": "SELECT ROUND(SUM(CASE WHEN sales_channel='Online' THEN quantity ELSE 0 END)*100.0/SUM(quantity),1) FROM sales"
+  },
+  {
+    "id": "i-13",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Number of sales per payment method last month",
+    "gold": "SELECT payment_method, COUNT(*) FROM sales WHERE strftime('%Y-%m',order_date)=strftime('%Y-%m','{ref}','-1 month') GROUP BY payment_method"
+  },
+  {
+    "id": "i-14",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "How much did Eve sell in total in 2023?",
+    "gold": "SELECT ROUND(SUM(sales),2) FROM sales WHERE sales_rep='Eve' AND strftime('%Y',order_date)='2023'"
+  },
+  {
+    "id": "i-15",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Which product has the highest revenue?",
+    "gold": "SELECT product_name, ROUND(SUM(sales),2) r FROM sales GROUP BY product_name ORDER BY r DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "i-16",
+    "type": "sql",
+    "tags": [
+      "new"
+    ],
+    "q": "Average discount for returning customers",
+    "gold": "SELECT ROUND(AVG(discount)*100,1) FROM sales WHERE segment='Returning'"
+  }
+]

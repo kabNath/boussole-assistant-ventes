@@ -1,0 +1,15 @@
+[ 1/12] KO  sql-05    50231 ms  In which region is the estimated margin the lowest?  -> ['sql_exact', 'answer_names_top']
+[ 2/12] OK  sql-07    53484 ms  Units sold each day over the last week
+[ 3/12] OK  sql-09    44604 ms  Trend in the number of sales per month over the last 4 month
+[ 4/12] KO  sql-15    54825 ms  Compare the number of sales this month with two months ago  -> ['numbers_verified']
+[ 5/12] OK  sql-19    36216 ms  What share of last month's revenue comes from returning cust
+[ 6/12] OK  sql-20    23836 ms  What estimated margin did we make in December 2023?
+[ 7/12] OK  sql-21    21566 ms  In which region does the Furniture category sell the most in
+[ 8/12] OK  sql-22    25665 ms  How many units were sold over the last 14 days?
+[ 9/12] OK  sql-25    43627 ms  Which sales rep sells the most by value in the East region?
+[10/12] KO  sql-26    44890 ms  Number of sales per quarter in 2023  -> ['sql_exact']
+[11/12] OK  doc-06    78896 ms  What can I offer in addition to a furniture purchase?
+[12/12] OK  mix-02    51763 ms  What is the minimum margin to respect on Food, and what is t
+
+9/12 passed (75.0%) · by type: {'sql': '7/10', 'docs': '1/1', 'mixed': '1/1'}
+Report: C:\Users\<you>\Desktop\boussole-assistant-ventes\evals\report.md

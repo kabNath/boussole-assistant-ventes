@@ -1,0 +1,139 @@
+[
+  {
+    "id": "h-01",
+    "type": "sql",
+    "tags": [
+      "month",
+      "series"
+    ],
+    "q": "Revenue for the last 3 months, month by month",
+    "gold": "SELECT strftime('%Y-%m',order_date) m, ROUND(SUM(sales),2) FROM sales WHERE order_date >= date('{ref}','start of month','-2 months') GROUP BY m"
+  },
+  {
+    "id": "h-02",
+    "type": "sql",
+    "tags": [
+      "day"
+    ],
+    "q": "How many sales were there 5 days ago?",
+    "gold": "SELECT COUNT(*) FROM sales WHERE order_date=date('{ref}','-5 days')"
+  },
+  {
+    "id": "h-03",
+    "type": "sql",
+    "tags": [
+      "year",
+      "discount"
+    ],
+    "q": "What was the average discount in 2023?",
+    "gold": "SELECT ROUND(AVG(discount)*100,1) FROM sales WHERE strftime('%Y',order_date)='2023'"
+  },
+  {
+    "id": "h-04",
+    "type": "sql",
+    "tags": [
+      "margin"
+    ],
+    "q": "Which product category brings in the largest estimated margin overall?",
+    "gold": "SELECT category, ROUND(SUM(profit),2) m FROM sales GROUP BY category ORDER BY m DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "h-05",
+    "type": "sql",
+    "tags": [
+      "margin",
+      "rate"
+    ],
+    "q": "Margin rate by sales channel",
+    "gold": "SELECT sales_channel, ROUND(SUM(profit)*100.0/SUM(unit_price*quantity),1) FROM sales GROUP BY sales_channel"
+  },
+  {
+    "id": "h-06",
+    "type": "sql",
+    "tags": [
+      "year"
+    ],
+    "q": "Units sold by payment method in 2023",
+    "gold": "SELECT payment_method, SUM(quantity) FROM sales WHERE strftime('%Y',order_date)='2023' GROUP BY payment_method"
+  },
+  {
+    "id": "h-07",
+    "type": "sql",
+    "tags": [
+      "month",
+      "segment"
+    ],
+    "q": "How many sales did returning customers make in November 2023?",
+    "gold": "SELECT COUNT(*) FROM sales WHERE segment='Returning' AND strftime('%Y-%m',order_date)='2023-11'"
+  },
+  {
+    "id": "h-08",
+    "type": "sql",
+    "tags": [
+      "day",
+      "compare"
+    ],
+    "q": "Revenue yesterday compared with the day before yesterday",
+    "gold": "SELECT order_date, ROUND(SUM(sales),2) FROM sales WHERE order_date IN (date('{ref}','-1 day'), date('{ref}','-2 days')) GROUP BY order_date"
+  },
+  {
+    "id": "h-09",
+    "type": "sql",
+    "tags": [
+      "product"
+    ],
+    "q": "Which product sold the most units overall?",
+    "gold": "SELECT product_name, SUM(quantity) q FROM sales GROUP BY product_name ORDER BY q DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "h-10",
+    "type": "sql",
+    "tags": [
+      "day"
+    ],
+    "q": "Average basket over the last 30 days",
+    "gold": "SELECT ROUND(AVG(sales),2) FROM sales WHERE order_date BETWEEN date('{ref}','-29 days') AND '{ref}'"
+  },
+  {
+    "id": "h-11",
+    "type": "sql",
+    "tags": [
+      "rep"
+    ],
+    "q": "Which sales rep has the lowest revenue?",
+    "gold": "SELECT sales_rep, ROUND(SUM(sales),2) c FROM sales GROUP BY sales_rep ORDER BY c ASC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "h-12",
+    "type": "sql",
+    "tags": [
+      "share"
+    ],
+    "q": "What percentage of orders were paid by Credit Card?",
+    "gold": "SELECT ROUND(SUM(CASE WHEN payment_method='Credit Card' THEN 1 ELSE 0 END)*100.0/COUNT(*),1) FROM sales"
+  },
+  {
+    "id": "h-13",
+    "type": "sql",
+    "tags": [
+      "region",
+      "discount"
+    ],
+    "q": "Which region has the highest average discount?",
+    "gold": "SELECT region, ROUND(AVG(discount)*100,1) d FROM sales GROUP BY region ORDER BY d DESC LIMIT 1",
+    "answer_must_contain_top": true
+  },
+  {
+    "id": "h-14",
+    "type": "sql",
+    "tags": [
+      "month",
+      "rep"
+    ],
+    "q": "How many units did Charlie sell last month?",
+    "gold": "SELECT SUM(quantity) FROM sales WHERE sales_rep='Charlie' AND strftime('%Y-%m',order_date)=strftime('%Y-%m','{ref}','-1 month')"
+  }
+]

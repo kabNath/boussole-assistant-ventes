@@ -1,0 +1,78 @@
+{
+  "table": "sales",
+  "grain": "one row = one sale (a product sold on a date by a sales rep); there is no order number and no identified customer; note: Sales_Amount is not equal to unit_price × quantity in this dataset (synthetic data)",
+  "metrics": [
+    {
+      "name": "revenue",
+      "synonyms": ["sales amount", "turnover", "income", "amount", "total sales", "sales value"],
+      "sql": "SUM(sales)",
+      "note": "amount collected (Sales_Amount), no currency in the data"
+    },
+    {
+      "name": "units sold",
+      "synonyms": ["quantity", "volume", "best-selling", "best selling", "most sold", "bestsellers", "units", "pieces"],
+      "sql": "SUM(quantity)",
+      "note": "\"best-selling\" = quantity, unless the question is about revenue"
+    },
+    {
+      "name": "number of sales",
+      "synonyms": ["sales count", "transactions", "orders", "how many sales"],
+      "sql": "COUNT(*)",
+      "note": "each row is one sale; there is no order number"
+    },
+    {
+      "name": "estimated margin",
+      "synonyms": ["margin", "profit", "profitability", "profitable"],
+      "sql": "ROUND(SUM(profit),2)",
+      "note": "a MONEY AMOUNT, not a percentage; profit = (unit_price − unit_cost) × quantity, computed at import: it is an estimate; 'margin' alone means this"
+    },
+    {
+      "name": "margin rate",
+      "synonyms": ["margin %", "margin percentage", "profit rate"],
+      "sql": "ROUND(SUM(profit)*100.0/SUM(unit_price*quantity),1)",
+      "note": "a PERCENTAGE, only when the question says rate, percent, %, ratio or share; estimated margin relative to list price (unit_price × quantity); do not divide by SUM(sales)"
+    },
+    {
+      "name": "average basket",
+      "synonyms": ["average ticket", "average sale", "average order value", "average amount"],
+      "sql": "ROUND(AVG(sales),2)",
+      "note": "average amount of one sale"
+    },
+    {
+      "name": "average discount",
+      "synonyms": ["discount", "discount rate", "discounts"],
+      "sql": "ROUND(AVG(discount)*100,1)",
+      "note": "discount is a fraction (0.2 = 20%)"
+    },
+    {
+      "name": "average price",
+      "synonyms": ["unit price", "average selling price"],
+      "sql": "ROUND(AVG(unit_price),2)",
+      "note": "average list unit price"
+    },
+    {
+      "name": "new customer share",
+      "synonyms": ["new customers", "returning customers", "loyal customers", "returning", "new"],
+      "sql": "ROUND(SUM(CASE WHEN segment='New' THEN sales ELSE 0 END)*100.0/SUM(sales),1)",
+      "note": "segment is 'New' or 'Returning'; share in % of revenue"
+    }
+  ],
+  "dimensions": [
+    {"name": "sales rep", "column": "sales_rep", "note": "Alice, Bob, Charlie, David, Eve"},
+    {"name": "region", "column": "region", "note": "North, South, East, West"},
+    {"name": "category", "column": "category", "note": "Electronics, Furniture, Clothing, Food"},
+    {"name": "product", "column": "product_name", "note": "\"Product 1052\"; product_id = 1052"},
+    {"name": "customer type", "column": "segment", "note": "New or Returning"},
+    {"name": "channel", "column": "sales_channel", "note": "Online or Retail"},
+    {"name": "payment method", "column": "payment_method", "note": "Credit Card, Cash, Bank Transfer"},
+    {"name": "date", "column": "order_date", "note": "ISO text YYYY-MM-DD; month = strftime('%Y-%m', order_date)"}
+  ],
+  "time_rules": [
+    "today = the reference date given in the prompt (last day of the data if it does not run up to today)",
+    "yesterday = date(ref, '-1 day'); this week = last 7 days; this month = strftime('%Y-%m', ref)",
+    "last month = strftime('%Y-%m', ref, '-1 month'); this year = strftime('%Y', ref); last year = strftime('%Y', ref, '-1 year')",
+    "if the question gives no period at all, add NO date filter (use all the data)",
+    "there are few sales per day (about 3): for a trend, prefer the week or the month",
+    "products are named 'Product <id>' (e.g. 'Product 1052'): filter on product_name = 'Product 1052'"
+  ]
+}

@@ -1,0 +1,41 @@
+== stab main run 1
+[ 1/1] OK  sql-05    87997 ms  In which region is the estimated margin the lowest?
+1/1 passed (100.0%) · by type: {'sql': '1/1'}
+== stab held run 1
+[ 1/2] OK  h-04      49295 ms  Which product category brings in the largest estimated margi
+[ 2/2] OK  h-05      30633 ms  Margin rate by sales channel
+2/2 passed (100.0%) · by type: {'sql': '2/2'}
+== stab main run 2
+[ 1/1] OK  sql-05    36621 ms  In which region is the estimated margin the lowest?
+1/1 passed (100.0%) · by type: {'sql': '1/1'}
+== stab held run 2
+[ 1/2] OK  h-04      40226 ms  Which product category brings in the largest estimated margi
+[ 2/2] OK  h-05      18714 ms  Margin rate by sales channel
+2/2 passed (100.0%) · by type: {'sql': '2/2'}
+== stab main run 3
+[ 1/1] OK  sql-05    36972 ms  In which region is the estimated margin the lowest?
+1/1 passed (100.0%) · by type: {'sql': '1/1'}
+== stab held run 3
+[ 1/2] OK  h-04      40153 ms  Which product category brings in the largest estimated margi
+[ 2/2] OK  h-05      18650 ms  Margin rate by sales channel
+2/2 passed (100.0%) · by type: {'sql': '2/2'}
+== NEW SET
+[ 1/16] OK  i-01      34357 ms  What was total revenue in October 2023?
+[ 2/16] OK  i-02      27678 ms  How many units of the Clothing category were sold in 2023?
+[ 3/16] OK  i-03      31380 ms  Which region sold the fewest units?
+[ 4/16] OK  i-04      39048 ms  Revenue for each of the last 3 days
+[ 5/16] OK  i-05      20637 ms  What is the estimated margin of the Electronics category?
+[ 6/16] OK  i-06      21896 ms  Margin rate for the Furniture category
+[ 7/16] OK  i-07      28521 ms  Which sales rep has the highest average discount?
+[ 8/16] OK  i-08      30381 ms  How many sales were made online in December 2023?
+[ 9/16] OK  i-09      35389 ms  Revenue by category in the West region
+[10/16] OK  i-10      29077 ms  What was the average basket three days ago?
+[11/16] KO  i-11      29246 ms  Which month of 2023 had the most units sold?  -> ['answer_names_top']
+[12/16] KO  i-12      37583 ms  What share of units sold came from the Online channel?  -> ['sql_exact', 'numbers_verified']
+[13/16] OK  i-13      33449 ms  Number of sales per payment method last month
+[14/16] OK  i-14      32460 ms  How much did Eve sell in total in 2023?
+[15/16] OK  i-15      29225 ms  Which product has the highest revenue?
+[16/16] OK  i-16      28799 ms  Average discount for returning customers
+14/16 passed (87.5%) · by type: {'sql': '14/16'}
+Report: C:\Users\<you>\Desktop\boussole-assistant-ventes\evals\report_heldout2.md
+finished
