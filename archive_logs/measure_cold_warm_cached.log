@@ -1,0 +1,7 @@
+sql-03  cold=61.9s  warm=33.2s  cached=2.60s  verified=True  cached_flag=True
+sql-12  cold=46.6s  warm=23.4s  cached=2.58s  verified=True  cached_flag=True
+sql-18  cold=48.4s  warm=25.8s  cached=2.59s  verified=True  cached_flag=True
+doc-01  cold=53.7s  warm=35.7s  cached=2.57s  verified=True  cached_flag=True
+sql-24  cold=48.1s  warm=27.0s  cached=2.60s  verified=True  cached_flag=True
+SESSIONS 15 deleted
+done

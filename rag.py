@@ -16,6 +16,7 @@ CHROMA_DIR = os.environ.get("CHROMA_DIR", "chroma_db")
 COLLECTION = os.environ.get("RAG_COLLECTION", "docs")
 EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "nomic-embed-text")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+KEEP_ALIVE = os.environ.get("OLLAMA_KEEP_ALIVE", "30m")   # keeps the models loaded between questions
 CHUNK_CHARS = 800
 ADD_BATCH = 500  # Chroma limits the size of an add batch
 
@@ -31,7 +32,7 @@ def _embed_texts(texts):
     client = Client(host=OLLAMA_HOST)
     out = []
     for i in range(0, len(texts), 32):
-        out += client.embed(model=EMBED_MODEL, input=texts[i:i + 32]).embeddings
+        out += client.embed(model=EMBED_MODEL, input=texts[i:i + 32], keep_alive=KEEP_ALIVE).embeddings
     return np.array(out, dtype=np.float32)
 
 

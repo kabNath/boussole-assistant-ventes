@@ -2,9 +2,11 @@
 
 Run: python server.py   then open http://localhost:8000
 """
+import base64
 import json
 import os
 import queue
+import secrets
 import threading
 import webbrowser
 from datetime import date, timedelta
@@ -12,7 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 import chatbot_core as cc
@@ -24,10 +26,55 @@ import store
 app = FastAPI(title="Boussole")
 STATIC = Path(__file__).parent / "static"
 
+# One model job at a time: the CPU cannot run two questions in parallel.
+MODEL_LOCK = threading.Lock()
+
+# HTTP Basic auth on every route when BOUSSOLE_PASSWORD is set (read at startup; tests may call configure_auth).
+AUTH = {"user": "tester", "password": ""}
+
+
+def configure_auth(user=None, password=None):
+    AUTH["user"] = user or os.environ.get("BOUSSOLE_USER") or "tester"
+    AUTH["password"] = password if password is not None else os.environ.get("BOUSSOLE_PASSWORD", "")
+
+
+def _authorized(headers) -> bool:
+    raw = dict(headers).get(b"authorization", b"").decode("latin-1")
+    scheme, _, token = raw.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    try:
+        user, sep, password = base64.b64decode(token.strip()).decode("utf-8").partition(":")
+    except Exception:
+        return False
+    ok_user = secrets.compare_digest(user.encode("utf-8"), AUTH["user"].encode("utf-8"))
+    ok_pass = secrets.compare_digest(password.encode("utf-8"), AUTH["password"].encode("utf-8"))
+    return bool(sep) and ok_user and ok_pass
+
+
+class BasicAuthMiddleware:
+    """Pure ASGI middleware (does not buffer the SSE stream). Never logs credentials."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] not in ("http", "websocket") or not AUTH["password"] or _authorized(scope["headers"]):
+            return await self.app(scope, receive, send)
+        if scope["type"] == "websocket":
+            return await send({"type": "websocket.close", "code": 1008})
+        resp = Response("Authentication required", status_code=401, headers={"WWW-Authenticate": 'Basic realm="Boussole"'})
+        await resp(scope, receive, send)
+
+
+configure_auth()
+app.add_middleware(BasicAuthMiddleware)
+
 
 class ChatReq(BaseModel):
     message: str
     session_id: Optional[str] = None
+    no_cache: bool = False
 
 
 class FeedbackReq(BaseModel):
@@ -116,7 +163,7 @@ def chat(req: ChatReq):
 
     def worker():
         try:
-            r = pipeline.respond(req.message, req.session_id, on_event=q.put)
+            r = pipeline.respond(req.message, req.session_id, on_event=q.put, no_cache=req.no_cache, lock=MODEL_LOCK)
             if r["error"]:
                 q.put({"type": "error", "message": r["error"], "session_id": r["session_id"]})
             else:
@@ -184,10 +231,28 @@ def traces(limit: int = 50, bad: bool = False):
     return {"stats": store.stats(), "traces": store.list_traces(limit, only_bad=bad)}
 
 
+def warm_up():
+    """Loads the chat and embedding models into memory (background, errors ignored, no lock held)."""
+    import time
+    t0 = time.time()
+    try:
+        cc._client().chat(model=cc.MODEL, messages=[{"role": "user", "content": "hi"}],
+                          options={"num_predict": 1}, keep_alive=rag.KEEP_ALIVE)
+        rag._embed_texts(["warm-up"])
+        print(f"Models warmed up in {time.time() - t0:.1f} s (keep_alive={rag.KEEP_ALIVE}).", flush=True)
+    except Exception as e:
+        print(f"Warm-up skipped: {type(e).__name__}", flush=True)
+
+
 if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("PORT", "8000"))
+    if AUTH["password"]:
+        print(f"Password protection enabled (user: {AUTH['user']}).", flush=True)
+    else:
+        print("No password set: do not expose this server.", flush=True)
+    threading.Thread(target=warm_up, daemon=True).start()
     if os.environ.get("NO_BROWSER") != "1":
         threading.Timer(1.2, lambda: webbrowser.open(f"http://localhost:{port}")).start()
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

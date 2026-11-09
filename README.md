@@ -163,6 +163,7 @@ and timeouts; caching of recurring results; recommendation agent; scheduled refr
 `SALES_DB` (`sales.db`), `APP_DB` (`app.db`), `OLLAMA_MODEL` (`qwen2.5:14b`), `OLLAMA_EMBED_MODEL`
 (`nomic-embed-text`), `OLLAMA_HOST` (`http://localhost:11434`), `DOCS_DIR` (`docs`), `CHROMA_DIR` (`chroma_db`), `RAG_COLLECTION` (`docs`),
 `SEMANTIC_DIR` (`semantic`), `PORT` (`8000`), `QUESTION_TIMEOUT_S` (`240`), `NO_BROWSER` (set to `1` to not open a browser at start).
+`BOUSSOLE_PASSWORD` / `BOUSSOLE_USER` (HTTP Basic auth, user defaults to `tester`; see "Sharing a test link"), `OLLAMA_KEEP_ALIVE` (`30m`, how long Ollama keeps the chat and embedding models loaded).
 
 ## Phase 4 notes
 
@@ -176,3 +177,43 @@ and timeouts; caching of recurring results; recommendation agent; scheduled refr
 - Main set: 38/38. Held-out set (`cases_heldout.json`, reworded twice after seeing results, so no longer blind): 14/14.
 - Fresh set (`cases_heldout2.json`, run once, never tuned): 14/16. Misses: i-11 (answer says "January 2023", check expects "2023-01") and i-12 (model miscalculated 49.7 as 50.0; the verifier refused the number).
 - Stability: sql-05, h-04, h-05 passed 3/3 each. Average time is about 30-38 s per question; it is dominated by generation (aligning `num_ctx` gave no gain).
+
+## Sharing a test link
+
+Use this to let one engineer try the app through a temporary Cloudflare tunnel.
+
+1. Set a password (every route, including the page, the API and the SSE stream, then requires HTTP Basic auth):
+   ```powershell
+   $env:BOUSSOLE_PASSWORD = "choose-a-password"
+   $env:BOUSSOLE_USER = "tester"      # optional, "tester" by default
+   ```
+2. Start the server: `python server.py`
+3. Install the tunnel client once: `winget install --id Cloudflare.cloudflared`
+4. In a second terminal open the tunnel: `cloudflared tunnel --url http://localhost:8000`
+   (it prints an `https://....trycloudflare.com` address; send it with the user name and password).
+
+Warnings:
+- The PC must stay on and awake for the whole test.
+- Questions run one at a time (30 to 40 s each, instant if cached). A second person asking at the same time sees "Waiting for another question to finish…".
+- The engineer's conversations are stored in `app.db` on this PC.
+- Stop the tunnel with Ctrl+C when the test ends.
+- Never expose the server without a password. Without `BOUSSOLE_PASSWORD` the server prints "No password set: do not expose this server."
+
+### Speed: kept-loaded models and answer cache
+
+- `OLLAMA_KEEP_ALIVE` (default `30m`) is sent with every Ollama call (chat, rewrite, embeddings), and the server warms both models in the background at startup, so the first question does not pay the model loading time.
+- **Answer cache** (`answer_cache` table in `app.db`): only a question asked with no conversation history (never a follow-up), answered with verified numbers and no error. Refusals are not cached. Entries live 24 h.
+- The key is a hash of the normalised question (lowercase, collapsed spaces, no trailing punctuation), the model, the reference date, and the modification times of `sales.db`, `semantic/metrics.json`, `semantic/examples.json` and every file in `docs/`: changing any of them invalidates the cache automatically.
+- A cached answer is returned immediately (it never waits for a running question), is stored in the conversation like any answer, and is labelled "From cache". A thumbs-down on an answer deletes its cache entry.
+- `"no_cache": true` in the `/api/chat` body bypasses the cache (read and write). `run_evals.py` always does, so measurements stay honest.
+- Tests: `check_auth.py` (password and one-at-a-time lock), `check_cache.py` (cache rules). Neither needs Ollama.
+
+Measured response times (qwen2.5:7b, CPU, password on, through the HTTP API; "cached" is 22 ms inside the server, about 0.5 s end to end on `127.0.0.1`; the 2.6 s seen via the name `localhost` on this PC is client-side name resolution):
+
+| Question | Cold (model unloaded) | Warm | Cached (via `localhost`) |
+|---|---|---|---|
+| sql-03 | 61.9 s | 33.2 s | 2.60 s |
+| sql-12 | 46.6 s | 23.4 s | 2.58 s |
+| sql-18 | 48.4 s | 25.8 s | 2.59 s |
+| doc-01 | 53.7 s | 35.7 s | 2.57 s |
+| sql-24 | 48.1 s | 27.0 s | 2.60 s |

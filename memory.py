@@ -4,6 +4,7 @@
 - short window of recent messages + summary handed to the agent."""
 import re
 
+import rag
 import store
 
 RECENT_WINDOW = 6          # recent messages kept as is
@@ -24,7 +25,8 @@ def looks_like_followup(question: str, has_history: bool) -> bool:
 
 
 def _chat(client, model, messages):
-    resp = client.chat(model=model, messages=messages, options={"temperature": 0, "num_ctx": 4096})
+    resp = client.chat(model=model, messages=messages, options={"temperature": 0, "num_ctx": 4096},
+                       keep_alive=rag.KEEP_ALIVE)
     return (resp.message.content or "").strip()
 
 

@@ -180,7 +180,7 @@ def _evaluate_case(case, ref, client):
     if sid:
         for role, content in case["context"]:
             store.add_message(sid, role, content)
-    r = pipeline.respond(case["q"], sid, client=client, persist=bool(sid))
+    r = pipeline.respond(case["q"], sid, client=client, persist=bool(sid), no_cache=True)
     dur = round((time.time() - t0) * 1000)
     checks, notes = {}, []
     text_l = r["text"].lower()
@@ -232,7 +232,7 @@ class Oracle:
         self.ref = ref
         self.state = {}
 
-    def chat(self, model, messages, tools=None, options=None):
+    def chat(self, model, messages, tools=None, options=None, keep_alive=None):
         user_msgs = [m for m in messages if m["role"] == "user"]
         q = user_msgs[-1]["content"] if user_msgs else ""
         if tools is None:  # rewrite or summary

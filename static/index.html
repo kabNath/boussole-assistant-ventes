@@ -188,6 +188,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-weight:600;font-size:12px}
 .badge svg{width:13px;height:13px}
 .badge.ok{background:#d2f5ea;color:#0a6a56}.badge.warn{background:#fbe0d9;color:#9a2f1c}.badge.neutral{background:var(--soft);color:var(--muted);font-weight:500}
+.fromcache{font-weight:600;color:var(--muted);background:var(--soft);border-radius:6px;padding:1px 6px}
 :root[data-theme="dark"] .badge.ok{background:#12453e;color:#7ff0cf}
 :root[data-theme="dark"] .badge.warn{background:#4a2019;color:#ffb3a3}
 .err{background:#fbe0d9;color:#7a2616;border-radius:12px;padding:10px 14px}
@@ -438,7 +439,7 @@ function metaHTML(m){
   const bits=[];
   if(m.standalone)bits.push(`<span class="badge neutral" title="Question rewritten from the context">${icon('i-rewrite')}Understood as: ${esc(m.standalone)}</span>`);
   if((m.queries||[]).length)bits.push(m.verified?`<span class="badge ok">${icon('i-check')}Numbers verified</span>`:`<span class="badge warn" title="${esc((m.unsupported||[]).join(', '))}">!&nbsp;Unsupported numbers: ${esc((m.unsupported||[]).join(', ')||'?')}</span>`);
-  if(m.secs)bits.push(`<span>${m.secs} s · ${(m.queries||[]).length} SQL quer${(m.queries||[]).length===1?'y':'ies'}${(m.sources||[]).length?` · ${m.sources.length} excerpts`:''}</span>`);
+  if(m.secs)bits.push(`<span>${m.secs} s${m.cached?' · <b class="fromcache">From cache</b>':''} · ${(m.queries||[]).length} SQL quer${(m.queries||[]).length===1?'y':'ies'}${(m.sources||[]).length?` · ${m.sources.length} excerpts`:''}</span>`);
   return bits.length?`<div class="meta">${bits.join('')}</div>`:'';
 }
 function animateBars(root){requestAnimationFrame(()=>requestAnimationFrame(()=>root.querySelectorAll('.f[data-w]').forEach(f=>f.style.width=f.dataset.w+'%')))}
@@ -535,7 +536,7 @@ function fromServer(m){
   const o={role:m.role,content:m.content};
   if(m.role==='assistant'){
     Object.assign(o,{queries:meta.queries||[],sources:meta.sources||[],trace_id:meta.trace_id,standalone:meta.standalone,
-      verified:meta.verified,unsupported:meta.unsupported||[],secs:meta.duration_ms?(meta.duration_ms/1000).toFixed(1):null});
+      verified:meta.verified,unsupported:meta.unsupported||[],cached:!!meta.cached,secs:meta.duration_ms?(meta.duration_ms/1000).toFixed(1):null});
   }
   return o;
 }
@@ -575,7 +576,8 @@ async function ask(text){
     const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const {done:d,value}=await rd.read();if(d)break;buf+=dec.decode(value,{stream:true});let k;
       while((k=buf.indexOf('\n\n'))>=0){const ch=buf.slice(0,k);buf=buf.slice(k+2);if(!ch.startsWith('data: '))continue;const ev=JSON.parse(ch.slice(6));
-        if(ev.type==='rewritten'){done('Question understood as: '+ev.standalone)}
+        if(ev.type==='queued'){steps=[{l:'Waiting for another question to finish…',s:'run'}]}
+        else if(ev.type==='rewritten'){done('Question understood as: '+ev.standalone)}
         else if(ev.type==='thinking'){
           if(ev.step===0){if(last().s==='run')done('Question understood');steps.push({l:'Model thinking',s:'run'})}
           else{done();steps.push({l:'Reading the results',s:'run'})}}
@@ -595,7 +597,7 @@ async function ask(text){
     const secs=((performance.now()-t0)/1000).toFixed(1);
     if(final.session_id)setSession(final.session_id);
     const bm={role:'assistant',content:final.text||'I could not formulate an answer.',queries:final.queries,sources:final.sources,secs,
-      trace_id:final.trace_id,standalone:final.standalone,verified:final.verified,unsupported:final.unsupported};
+      trace_id:final.trace_id,standalone:final.standalone,verified:final.verified,unsupported:final.unsupported,cached:!!final.cached};
     messages.push(bm);holder.remove();addMsg(bm,messages.length-1);
   }catch(err){
     const bm={role:'assistant',content:'Unable to answer: '+err.message+(status.ollama===false?' Check that Ollama is running.':''),error:true};

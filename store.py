@@ -21,14 +21,18 @@ CREATE TABLE IF NOT EXISTS traces (
   answer TEXT, steps TEXT, n_sql INTEGER, n_docs INTEGER, verified INTEGER, unsupported TEXT,
   duration_ms INTEGER, error TEXT, model TEXT, feedback INTEGER, feedback_note TEXT);
 CREATE INDEX IF NOT EXISTS idx_trace_session ON traces(session_id, created);
+CREATE TABLE IF NOT EXISTS answer_cache (
+  key TEXT PRIMARY KEY, payload TEXT, created REAL, hits INTEGER DEFAULT 0);
 """
 
 TITLE_MAX = 60
+CACHE_TTL_S = 24 * 3600
 
 
 def _migrate(con):
     """Adds the columns introduced after the first version of app.db."""
-    for table, col, ddl in (("sessions", "title", "TEXT DEFAULT ''"), ("messages", "meta", "TEXT")):
+    for table, col, ddl in (("sessions", "title", "TEXT DEFAULT ''"), ("messages", "meta", "TEXT"),
+                            ("traces", "cached", "INTEGER DEFAULT 0"), ("traces", "cache_key", "TEXT")):
         cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         if col not in cols:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
@@ -154,10 +158,10 @@ def save_trace(t: dict):
     with connect() as con:
         con.execute(
             """INSERT OR REPLACE INTO traces(id, session_id, created, question, standalone, intent, answer, steps,
-               n_sql, n_docs, verified, unsupported, duration_ms, error, model, feedback, feedback_note)
+               n_sql, n_docs, verified, unsupported, duration_ms, error, model, feedback, feedback_note, cached, cache_key)
                VALUES (:id,:session_id,:created,:question,:standalone,:intent,:answer,:steps,:n_sql,:n_docs,
-               :verified,:unsupported,:duration_ms,:error,:model,:feedback,:feedback_note)""",
-            {**t, "steps": json.dumps(t.get("steps", []), ensure_ascii=False),
+               :verified,:unsupported,:duration_ms,:error,:model,:feedback,:feedback_note,:cached,:cache_key)""",
+            {"cached": 0, "cache_key": None, **t, "steps": json.dumps(t.get("steps", []), ensure_ascii=False),
              "unsupported": json.dumps(t.get("unsupported", []), ensure_ascii=False),
              "feedback": t.get("feedback"), "feedback_note": t.get("feedback_note")})
 
@@ -165,7 +169,38 @@ def save_trace(t: dict):
 def set_feedback(trace_id, score: int, note: str = ""):
     with connect() as con:
         cur = con.execute("UPDATE traces SET feedback=?, feedback_note=? WHERE id=?", (score, note, trace_id))
+        if cur.rowcount and score == -1:   # a wrong answer must not be served again from the cache
+            row = con.execute("SELECT cache_key FROM traces WHERE id=?", (trace_id,)).fetchone()
+            if row and row["cache_key"]:
+                con.execute("DELETE FROM answer_cache WHERE key=?", (row["cache_key"],))
         return cur.rowcount > 0
+
+
+# ---- answer cache --------------------------------------------------------
+
+def cache_get(key, ttl=CACHE_TTL_S):
+    """Stored public payload for this key, or None (missing or older than ttl seconds)."""
+    with connect() as con:
+        r = con.execute("SELECT payload, created FROM answer_cache WHERE key=?", (key,)).fetchone()
+        if not r:
+            return None
+        if time.time() - r["created"] > ttl:
+            con.execute("DELETE FROM answer_cache WHERE key=?", (key,))
+            return None
+        con.execute("UPDATE answer_cache SET hits = hits + 1 WHERE key=?", (key,))
+        return json.loads(r["payload"])
+
+
+def cache_put(key, payload: dict):
+    with connect() as con:
+        con.execute("DELETE FROM answer_cache WHERE created < ?", (time.time() - CACHE_TTL_S,))
+        con.execute("INSERT OR REPLACE INTO answer_cache(key, payload, created, hits) VALUES (?,?,?,0)",
+                    (key, json.dumps(payload, ensure_ascii=False), time.time()))
+
+
+def cache_delete(key):
+    with connect() as con:
+        return con.execute("DELETE FROM answer_cache WHERE key=?", (key,)).rowcount > 0
 
 
 def list_traces(limit=50, only_bad=False):

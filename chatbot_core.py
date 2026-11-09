@@ -288,7 +288,8 @@ def answer(history, client=None, on_event=None, summary: str = "", verify_number
         emit("thinking", step=step)
         try:
             resp = client.chat(model=MODEL, messages=msgs, tools=tools,
-                               options={"temperature": 0, "num_ctx": 8192, "num_predict": NUM_PREDICT})
+                               options={"temperature": 0, "num_ctx": 8192, "num_predict": NUM_PREDICT},
+                               keep_alive=rag.KEEP_ALIVE)
         except Exception as e:
             if "timeout" in type(e).__name__.lower() or "timed out" in str(e).lower():
                 return timed_out()
