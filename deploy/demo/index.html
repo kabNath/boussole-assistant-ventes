@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boussole — online demonstration</title>
+<meta name="claude:search" content="The public demonstration of Boussole, a local-first AI business intelligence copilot. A business dashboard and a data explorer running on a synthetic dataset of 3,651 sales orders, with SQLite compiled to WebAssembly so every figure is computed in the browser and each card shows the SQL behind it. Also called a sales analytics dashboard or a text-to-SQL BI demo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%230c3b3e%27/%3E%3Cpath d=%27M16 6 L19 15 L16 26 L13 15 Z%27 fill=%27%2312a58c%27/%3E%3C/svg%3E">
+<meta name="description" content="Local-first AI business intelligence copilot: the dashboard and data views, running entirely in your browser on a synthetic dataset.">
+<style>
+:root{
+  --ink:#0c3b3e; --lagoon:#12a58c; --lagoon-d:#0b7f6d; --sun:#f5b93a;
+  --bg:#f2f8f7; --card:#ffffff; --text:#17292c; --muted:#58727a; --line:#d6e5e2; --soft:#e4f2ef;
+  --danger:#b93a26; --shadow:0 1px 2px rgba(12,59,62,.06), 0 8px 24px rgba(12,59,62,.07);
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --ink:#0a2d30; --lagoon:#2cc4a9; --lagoon-d:#2cc4a9;
+  --bg:#071a1c; --card:#0d2a2d; --text:#e4f1ef; --muted:#92b2af; --line:#1b3f43; --soft:#12373a;
+  --danger:#ff8a73; --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 56px}
+
+header.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.topin{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:1.3rem;color:var(--lagoon-d);font-weight:600}
+:root[data-theme="dark"] .brand{color:var(--lagoon)}
+.brand svg{width:28px;height:28px}
+nav.views{display:flex;gap:6px;margin-left:auto}
+.viewbtn{background:none;border:1px solid transparent;padding:7px 14px;border-radius:999px;color:var(--muted);cursor:pointer}
+.viewbtn:hover{background:var(--soft)}
+.viewbtn[aria-current="true"]{background:var(--soft);color:var(--text);font-weight:600}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--muted)}
+
+.note{margin:18px 0 22px;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--lagoon);
+      border-radius:10px;background:var(--card);box-shadow:var(--shadow)}
+.note h2{font-family:var(--display);font-size:1.05rem;margin:0 0 6px}
+.note p{margin:0;color:var(--muted);font-size:.92rem}
+.note code{font-family:var(--mono);font-size:.85em;background:var(--soft);padding:1px 5px;border-radius:4px}
+
+.dhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:26px 0 14px}
+.dhead h1{font-family:var(--display);font-size:1.6rem;margin:0;color:var(--text)}
+.dhead .sub{color:var(--muted);font-size:.9rem}
+
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ctl select,.ctl input{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:132px}
+
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.g5{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start}
+.card2{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.card2 h3{font-family:var(--display);font-size:1.02rem;margin:0 0 2px}
+.card2 .hint{color:var(--muted);font-size:.82rem;margin:0 0 12px}
+.kfig{font-family:var(--display);font-size:1.75rem;color:var(--text);line-height:1.1;margin:2px 0 4px}
+.klab{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pill{display:inline-block;font-size:.78rem;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.pill.up{color:var(--lagoon-d)} .pill.down{color:var(--danger)}
+:root[data-theme="dark"] .pill.up{color:var(--lagoon)}
+
+.sqlpeek{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.sqlpeek summary{cursor:pointer;color:var(--muted);font-size:.8rem}
+.sqlpeek pre{margin:8px 0 0;padding:10px;background:var(--soft);border-radius:8px;overflow-x:auto;
+             font-family:var(--mono);font-size:.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;max-height:430px;overflow-y:auto}
+
+.ex{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.ex .q{font-family:var(--display);font-size:1.05rem;margin:0 0 10px}
+.ex .a{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;margin:0 0 10px;font-size:.92rem}
+.ex .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tick{color:var(--lagoon-d);font-weight:600}
+:root[data-theme="dark"] .tick{color:var(--lagoon)}
+
+.load{display:flex;flex-direction:column;align-items:center;gap:12px;padding:70px 20px;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--lagoon);border-radius:50%;animation:s .9s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.hidden{display:none !important}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+footer a{color:var(--lagoon-d)} :root[data-theme="dark"] footer a{color:var(--lagoon)}
+.err{border-left-color:var(--danger)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <span class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 6 L19 15 L16 26 L13 15 Z" fill="currentColor"/><circle cx="16" cy="16" r="2.4" fill="var(--card)"/></svg>
+      Boussole
+    </span>
+    <nav class="views" role="tablist">
+      <button class="viewbtn" data-view="dash" aria-current="true" role="tab">Dashboard</button>
+      <button class="viewbtn" data-view="data" role="tab">Data</button>
+      <button class="viewbtn" data-view="assist" role="tab">Assistant</button>
+    </nav>
+    <button class="iconbtn" id="theme" title="Switch theme">Dark</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="note" id="banner">
+    <h2>This is the public demonstration</h2>
+    <p>Everything you see is computed <strong>in your browser</strong> from a synthetic dataset of 3,651 orders,
+       by the same SQL the application runs on a real deployment. There is no server, no account and no session:
+       nothing you do here is sent anywhere or shared with anyone else who opens this page.
+       Each card shows the query behind its figures. The assistant tab explains what this demonstration
+       cannot do and shows a recorded local run instead.</p>
+  </div>
+
+  <div id="loading" class="load">
+    <div class="spin"></div>
+    <div>Loading SQLite and the synthetic dataset…</div>
+  </div>
+
+  <section id="v-dash" class="hidden">
+    <div class="dhead">
+      <h1>Business dashboard</h1>
+      <span class="sub" id="dash-sub"></span>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="measure">Measure</label><select id="measure"></select></div>
+      <div class="ctl"><label for="grain">Granularity</label><select id="grain"></select></div>
+      <div class="ctl"><label for="dim">Breakdown</label><select id="dim"></select></div>
+      <div class="ctl"><label for="start">From</label><input type="date" id="start"></div>
+      <div class="ctl"><label for="end">To</label><input type="date" id="end"></div>
+      <div class="ctl"><label>&nbsp;</label><button class="iconbtn" id="reset">Whole period</button></div>
+    </div>
+    <div class="grid g5" id="kpis"></div>
+    <div class="grid g2">
+      <div class="card2"><h3 id="ts-title">Over time</h3><p class="hint" id="ts-hint"></p><div id="ts"></div>
+        <details class="sqlpeek"><summary>The query behind these figures</summary><pre id="ts-sql"></pre></details></div>
+      <div class="card2"><h3 id="dn-title">Breakdown</h3><p class="hint" id="dn-hint"></p><div id="dn"></div>
+        <details class="sqlpeek"><summary>The query behind these figures</summary><pre id="dn-sql"></pre></details></div>
+    </div>
+    <div class="grid g2">
+      <div class="card2"><h3>Top products</h3><p class="hint" id="tp-hint"></p><div id="tp"></div>
+        <details class="sqlpeek"><summary>The query behind these figures</summary><pre id="tp-sql"></pre></details></div>
+      <div class="card2"><h3>Discount policy</h3>
+        <p class="hint">Orders discounted past the ceiling written in the discount policy: 10% for new customers, 20% for returning ones.</p>
+        <div id="pb"></div>
+        <details class="sqlpeek"><summary>The query behind these figures</summary><pre id="pb-sql"></pre></details></div>
+    </div>
+  </section>
+
+  <section id="v-data" class="hidden">
+    <div class="dhead"><h1>Data</h1><span class="sub">The dataset this demonstration answers from.</span></div>
+    <div class="grid g2">
+      <div class="card2"><h3>Dataset</h3><p class="hint">Generated from a fixed seed, so anyone rebuilding it gets the same rows.</p><div id="ds"></div></div>
+      <div class="card2"><h3>Quality</h3><p class="hint">Checked on load, in your browser.</p><div id="q"></div>
+        <details class="sqlpeek"><summary>The queries behind these checks</summary><pre id="q-sql"></pre></details></div>
+    </div>
+    <div class="card2" style="margin-bottom:14px"><h3>Schema</h3><p class="hint">Every column, its type, how many distinct values it holds and how many rows are empty.</p>
+      <div class="scroll"><table id="schema"></table></div></div>
+    <div class="card2"><h3>Preview</h3><p class="hint">The first 25 rows, as stored.</p>
+      <div class="scroll"><table id="prev"></table></div></div>
+  </section>
+
+  <section id="v-assist" class="hidden">
+    <div class="dhead"><h1>Assistant</h1><span class="sub">What this page can and cannot show.</span></div>
+    <div class="note err">
+      <h2>No live inference happens on this page</h2>
+      <p>Boussole answers questions with a language model that runs on your own machine through
+         Ollama — <code>qwen2.5:7b</code> for the answer, <code>nomic-embed-text</code> for retrieval.
+         Nothing of that runs here: this page is a static document with SQLite compiled to WebAssembly,
+         and it has no model. Rather than put canned text behind a prompt box and let it look like an
+         answer, there is no prompt box. The exchanges below were <strong>recorded</strong> during a local
+         evaluation run and are reproduced as they were, figures included.</p>
+    </div>
+    <div class="note">
+      <h2>What the recorded run was</h2>
+      <p id="runmeta"></p>
+    </div>
+    <div id="examples"></div>
+  </section>
+
+  <footer>
+    <p><strong>Boussole 0.1.0</strong> — local-first AI business intelligence copilot.
+       This demonstration carries synthetic data only; no real commercial data was used to build it.
+       The full application, with the assistant, runs on your own machine.</p>
+    <p id="fnote"></p>
+  </footer>
+</div>
+
+<!-- SQLite compiled to WebAssembly, shipped with the page rather than fetched from a CDN:
+     the application itself works with no network, and a demonstration that breaks behind a
+     corporate filter would not be much of a demonstration. sql.js 1.10.3, MIT, see
+     vendor/LICENSE.sql.js -->
+<script src="vendor/sql-wasm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
