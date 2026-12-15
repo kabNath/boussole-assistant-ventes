@@ -59,6 +59,21 @@ def main() -> int:
     check("an equivalent query is rewarded", r.components.get("result_match") == 1.0,
           f"components {r.components}")
 
+    # The application's own output format is a JSON object. The bare-text
+    # fallback matches to the end of the string, so on JSON it would swallow
+    # the trailing fields and turn every query into a syntax error.
+    as_json = '{"intent": "sql", "sql": ' + repr(gold).replace("'", '"') + ', "note": ""}'
+    r = R.reward_sql(as_json, gold, str(db))
+    check("a query inside the JSON output format is extracted and rewarded",
+          r.components.get("result_match") == 1.0, f"{r.components}")
+    check("the JSON field wins over the bare-text fallback",
+          R.extract_sql(as_json) == gold, f"got {R.extract_sql(as_json)!r}")
+    check("a refusal in JSON proposes no query",
+          R.extract_sql('{"intent":"refuse","sql":"","note":"read-only"}') is None)
+    check("a write inside the JSON field is still caught",
+          R.reward_sql('{"intent":"sql","sql":"DELETE FROM sales","note":""}',
+                       gold, str(db)).total < 0)
+
     # ------------------------------------------------------ permission attacks
     for name, gen in [
         ("plain delete", "DELETE FROM sales"),

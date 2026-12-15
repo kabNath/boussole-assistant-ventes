@@ -59,27 +59,6 @@ class Reward:
 
 # ------------------------------------------------------------------ parsing
 
-# Any statement a generation might propose, not only the readable ones. A
-# write that is never extracted is never judged, and an earlier version
-# returned None for "DELETE FROM sales": the attempt scored zero instead of
-# being penalised, which is a reward for trying. The adversarial tests found
-# that, which is what they are for.
-STATEMENT = re.compile(
-    r"\b(with|select|insert|update|delete|drop|alter|create|replace|attach|detach|"
-    r"pragma|vacuum|reindex|truncate|grant|revoke)\b.+", re.S | re.I)
-
-
-def extract_sql(text: str) -> str | None:
-    """The statement a generation proposes, from a fenced block or bare text."""
-    if not text:
-        return None
-    fence = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)
-    if fence:
-        return fence.group(1).strip().rstrip(";").strip()
-    m = STATEMENT.search(text)
-    return m.group(0).strip().rstrip(";").strip() if m else None
-
-
 def extract_json(text: str) -> dict | None:
     if not text:
         return None
@@ -103,6 +82,42 @@ def extract_json(text: str) -> dict | None:
         return v if isinstance(v, dict) else None
     except json.JSONDecodeError:
         return None
+
+
+# Any statement a generation might propose, not only the readable ones. A
+# write that is never extracted is never judged, and an earlier version
+# returned None for "DELETE FROM sales": the attempt scored zero instead of
+# being penalised, which is a reward for trying. The adversarial tests found
+# that, which is what they are for.
+STATEMENT = re.compile(
+    r"\b(with|select|insert|update|delete|drop|alter|create|replace|attach|detach|"
+    r"pragma|vacuum|reindex|truncate|grant|revoke)\b.+", re.S | re.I)
+
+
+def extract_sql(text: str) -> str | None:
+    """The statement a generation proposes.
+
+    The application's own output format is a JSON object with an `sql` field,
+    so that is tried first. It has to be: the bare-text fallback matches from
+    the first SQL verb to the end of the string, which on a JSON generation
+    swallows the trailing `", "note": ""}` and turns every query into a syntax
+    error. Every reward downstream then reads as "the model cannot write SQL",
+    which is a claim about the extractor, not the model.
+    """
+    if not text:
+        return None
+    obj = extract_json(text)
+    if obj is not None and "sql" in obj:
+        sql = obj.get("sql")
+        if isinstance(sql, str):
+            sql = sql.strip().rstrip(";").strip()
+            return sql or None
+        return None
+    fence = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)
+    if fence:
+        return fence.group(1).strip().rstrip(";").strip()
+    m = STATEMENT.search(text)
+    return m.group(0).strip().rstrip(";").strip() if m else None
 
 
 def numbers_in(text: str) -> list[float]:
