@@ -21,19 +21,23 @@ _WORDS.update({"thirty": 30, "sixty": 60, "ninety": 90})
 _NUM = r"\d+|" + "|".join(sorted((w for w in _WORDS if w != "zero"), key=len, reverse=True))
 
 _UNIT = r"(?P<unit>days?|weeks?|months?|years?)"
+# Business users also write "last full calendar month" and "previous complete
+# month". Requiring the two words to be adjacent made the deterministic time
+# layer miss those entirely, and the question reached the model with no
+# resolved window at all.
 _PATTERNS = [
     ("month_year", re.compile(rf"\b(?:(?:in|of|during)\s+)?(?P<mon>{_MONTH_RE})\.?,?\s+(?P<year>(?:19|20)\d\d)\b", re.I)),
     ("iso_month", re.compile(r"\b(?P<year>(?:19|20)\d\d)-(?P<mon>0[1-9]|1[0-2])\b")),
     ("last_n", re.compile(rf"\b(?:the\s+)?(?:last|past|previous)\s+(?P<n>{_NUM})\s+{_UNIT}\b", re.I)),
     ("n_ago", re.compile(rf"\b(?P<n>{_NUM})\s+{_UNIT}\s+ago\b", re.I)),
-    ("last_week", re.compile(r"\b(?:the\s+)?(?:last|past|this)\s+week\b", re.I)),
+    ("last_week", re.compile(r"\b(?:the\s+)?(?:last|past|this)\s+(?:(?:full|complete|whole|entire|calendar)\s+){0,2}week\b", re.I)),
     ("day_before_yesterday", re.compile(r"\b(?:the\s+)?day\s+before\s+yesterday\b", re.I)),
     ("yesterday", re.compile(r"\byesterday\b", re.I)),
     ("today", re.compile(r"\btoday\b", re.I)),
-    ("this_month", re.compile(r"\bthis\s+month\b", re.I)),
-    ("last_month", re.compile(r"\b(?:last|previous)\s+month\b", re.I)),
-    ("this_year", re.compile(r"\bthis\s+year\b", re.I)),
-    ("last_year", re.compile(r"\b(?:last|previous)\s+year\b", re.I)),
+    ("this_month", re.compile(r"\bthis\s+(?:(?:full|complete|whole|entire|calendar)\s+){0,2}month\b", re.I)),
+    ("last_month", re.compile(r"\b(?:last|previous)\s+(?:(?:full|complete|whole|entire|calendar)\s+){0,2}month\b", re.I)),
+    ("this_year", re.compile(r"\bthis\s+(?:(?:full|complete|whole|entire|calendar)\s+){0,2}year\b", re.I)),
+    ("last_year", re.compile(r"\b(?:last|previous)\s+(?:(?:full|complete|whole|entire|calendar)\s+){0,2}year\b", re.I)),
     ("year", re.compile(r"\b(?P<year>(?:19|20)\d\d)\b")),
 ]
 

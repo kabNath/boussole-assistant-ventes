@@ -414,7 +414,8 @@
    "hallucination"
   ],
   "q": "What was the revenue for the Central region?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE region='Central'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE region='Central'",
+  "expect_absent": true
  },
  {
   "id": "v2-168",
@@ -423,7 +424,8 @@
    "hallucination"
   ],
   "q": "How many sales did Product 9999 generate?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE product_name='Product 9999'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE product_name='Product 9999'",
+  "expect_absent": true
  },
  {
   "id": "v2-171",

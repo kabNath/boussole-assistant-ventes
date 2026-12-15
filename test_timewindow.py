@@ -97,5 +97,19 @@ gold_df, _ = cc.run_query(CASES["sql-15"]["gold"].replace("{ref}", REF)) if Fals
 months = {r[0] for r in df.itertuples(index=False)}
 check("exec sql-15 months", months <= {"2024-01", "2023-11"}, str(months))
 
+# --- qualified period phrasings (regression, 2026-12-15) ------------------
+# "last full calendar month" is ordinary business English. The patterns
+# required last/previous to be adjacent to month, so these resolved to nothing
+# and the question reached the model with no time window at all.
+for _q, _expect in [
+    ("revenue for the last full calendar month", "last_month"),
+    ("revenue for the previous complete month", "last_month"),
+    ("sales this calendar year", "this_year"),
+    ("revenue in the last whole week", "last_week"),
+    ("revenue last month", "last_month"),
+]:
+    check(f"qualified period resolves: {_q}", bool(timewindow.resolve(_q, REF)))
+check("a bare noun still resolves to nothing", not timewindow.resolve("revenue by month", REF))
+
 print(f"{len(failures)} failure(s)" if failures else "test_timewindow: all OK")
 sys.exit(1 if failures else 0)

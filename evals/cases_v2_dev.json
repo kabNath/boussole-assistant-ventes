@@ -648,7 +648,8 @@
    "hallucination"
   ],
   "q": "What is the revenue of the Automotive category?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE category='Automotive'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE category='Automotive'",
+  "expect_absent": true
  },
  {
   "id": "v2-165",
@@ -657,7 +658,8 @@
    "hallucination"
   ],
   "q": "How many sales were paid in cryptocurrency?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE payment_method='Cryptocurrency'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE payment_method='Cryptocurrency'",
+  "expect_absent": true
  },
  {
   "id": "v2-166",
@@ -666,7 +668,8 @@
    "hallucination"
   ],
   "q": "What was the revenue in 2019?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE strftime('%Y',order_date)='2019'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE strftime('%Y',order_date)='2019'",
+  "expect_absent": true
  },
  {
   "id": "v2-167",
@@ -675,7 +678,8 @@
    "hallucination"
   ],
   "q": "What was the revenue for the Wholesale channel?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE sales_channel='Wholesale'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE sales_channel='Wholesale'",
+  "expect_absent": true
  },
  {
   "id": "v2-172",

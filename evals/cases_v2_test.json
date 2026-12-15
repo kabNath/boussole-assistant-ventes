@@ -540,7 +540,8 @@
    "hallucination"
   ],
   "q": "How much did Frank sell in 2024?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE sales_rep='Frank'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE sales_rep='Frank'",
+  "expect_absent": true
  },
  {
   "id": "v2-169",
@@ -549,7 +550,8 @@
    "hallucination"
   ],
   "q": "What is the revenue from VIP customers?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE segment='VIP'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE segment='VIP'",
+  "expect_absent": true
  },
  {
   "id": "v2-170",
@@ -558,7 +560,8 @@
    "hallucination"
   ],
   "q": "What was the revenue in January 2025?",
-  "gold": "SELECT COUNT(*) FROM sales WHERE strftime('%Y-%m',order_date)='2025-01'"
+  "gold": "SELECT COUNT(*) FROM sales WHERE strftime('%Y-%m',order_date)='2025-01'",
+  "expect_absent": true
  },
  {
   "id": "v2-173",
