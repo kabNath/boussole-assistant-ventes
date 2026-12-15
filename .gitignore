@@ -43,3 +43,6 @@ private/
 *_confidential*
 *_prod.csv
 *_production.csv
+
+# runtime logs from the Windows setup script
+logs/

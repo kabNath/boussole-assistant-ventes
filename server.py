@@ -31,6 +31,8 @@ import store
 app = FastAPI(title="Boussole")
 # An installed copy keeps its data files under <prefix>/share/boussole,
 # not next to this module; paths.asset_dir finds either.
+APP_VERSION = "0.1.1"
+
 STATIC = paths.asset_dir("static")
 
 # One model job at a time: the CPU cannot run two questions in parallel.
@@ -164,13 +166,80 @@ def favicon():
                     headers={"Cache-Control": "public, max-age=86400"})
 
 
+def _rag_state() -> tuple[bool, str]:
+    """Whether document retrieval can answer, and why not when it cannot.
+
+    `rag.index_exists()` returns False for three very different situations --
+    chromadb not installed, the index never built, the index empty -- and a
+    bare False sends people to rebuild an index when the real problem is a
+    missing package. The reason is reported alongside.
+    """
+    try:
+        import chromadb                                     # noqa: F401
+    except ImportError:
+        return False, 'chromadb is not installed: pip install ".[rag]"'
+    chroma_dir = os.path.abspath(rag.CHROMA_DIR)
+    if not os.path.isdir(chroma_dir):
+        return False, f"no index at {chroma_dir}: run python ingest_docs.py"
+    try:
+        n = rag._collection().count()
+    except Exception as e:
+        return False, f"the index at {chroma_dir} could not be opened: {e}"
+    if not n:
+        return False, f"the index at {chroma_dir} is empty: run python ingest_docs.py"
+    return True, f"{n} chunks indexed at {chroma_dir}"
+
+
+# ------------------------------------------------------- liveness, readiness
+# /api/status answers a different question from "is the server up": it asks
+# Ollama whether the model is loaded, which costs a round trip to another
+# process and took 2.53s on a real machine. A probe that waits on it is timing
+# the model, not the server, and a 2s timeout on it is a false negative --
+# which is exactly how the Windows setup script came to report a failure
+# against a server that was running correctly.
+#
+# So there are three endpoints with three jobs:
+#   /health  the process is alive and serving. Touches nothing. Always fast.
+#   /ready   it can actually answer: the database opens and has rows.
+#   /api/status  the full picture, Ollama included. For people, not for probes.
+
+@app.get("/health")
+def health():
+    """Liveness. Deliberately does no I/O at all."""
+    return {"status": "ok", "version": APP_VERSION, "mode": sharing.mode()}
+
+
+@app.get("/ready")
+def ready(request: Request, response: Response):
+    """Readiness: can this server answer a question about data right now?
+
+    Returns 503 when it cannot, so a deployment probe can distinguish a server
+    that is starting from one that is up but has no readable database. The
+    language model is deliberately out of scope: the dashboard, the data views
+    and every analytics route work without it, so a missing model does not
+    make the server unready.
+    """
+    db = _db(request)
+    try:
+        with _bound_db(request), cc._connect() as con:
+            rows = con.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
+    except Exception as e:
+        response.status_code = 503
+        return {"ready": False, "reason": str(e), "database": db}
+    if not rows:
+        response.status_code = 503
+        return {"ready": False, "reason": "the sales table is empty", "database": db, "rows": 0}
+    return {"ready": True, "rows": rows, "database": db, "version": APP_VERSION}
+
+
 @app.get("/api/status")
 def status(request: Request):
     ok, msg = cc.check_ollama()
     db = _db(request)
-    info = {"ollama": ok, "message": msg, "model": cc.MODEL, "rag": rag.index_exists(),
+    rag_ok, rag_msg = _rag_state()
+    info = {"ollama": ok, "message": msg, "model": cc.MODEL, "rag": rag_ok, "rag_message": rag_msg,
             "rows": 0, "date_min": None, "date_max": None, "mode": sharing.mode(),
-            "dataset": _active_id(db), "dataset_path": db}
+            "version": APP_VERSION, "dataset": _active_id(db), "dataset_path": db}
     try:
         with _bound_db(request), cc._connect() as con:
             n, lo, hi = con.execute("SELECT COUNT(*), MIN(order_date), MAX(order_date) FROM sales").fetchone()

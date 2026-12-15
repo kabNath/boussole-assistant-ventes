@@ -69,7 +69,12 @@ param(
     [switch] $RunEvals,
     [switch] $NoStart,
     [switch] $Locked,
-    [switch] $Yes
+    [switch] $Yes,
+    [switch] $Integration,
+    [switch] $Docker,
+    [ValidateSet('dev', 'val', 'test')]
+    [string] $EvalSet = 'dev',
+    [int]    $StartupTimeoutSec = 90
 )
 
 Set-StrictMode -Version Latest
@@ -77,6 +82,15 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'   # Invoke-WebRequest is much faster without it
 
 # --------------------------------------------------------------- reporting --
+
+# Windows PowerShell 5.1 ships with Windows and is what most people have, so
+# nothing here uses 7-only syntax: no ternary, no null-coalescing, no
+# ForEach-Object -Parallel. This is checked rather than assumed, because the
+# failure mode is a parse error with no useful message.
+if ($PSVersionTable.PSVersion.Major -lt 5) {
+    Write-Host "This script needs Windows PowerShell 5.1 or newer; this is $($PSVersionTable.PSVersion)." -ForegroundColor Red
+    exit 1
+}
 
 $script:Results = [System.Collections.Generic.List[object]]::new()
 $script:Failed  = $false
@@ -159,6 +173,12 @@ $VenvDir    = Join-Path $Root '.venv'
 $VenvPython = Join-Path $VenvDir 'Scripts\python.exe'
 $DemoDb     = Join-Path $Root 'demo\demo_sales.db'
 $BaseUrl    = "http://127.0.0.1:$Port"
+$AppVersion = '0.1.1'
+$LogDir     = Join-Path $Root 'logs'
+if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
+$stamp      = Get-Date -Format 'yyyyMMdd-HHmmss'
+$ServerLog  = Join-Path $LogDir "server-$stamp.log"
+$ServerErrLog = Join-Path $LogDir "server-$stamp.err.log"
 
 # ========================================================== 1. prerequisites
 
@@ -280,9 +300,14 @@ if ($SkipGitHub) {
     }
 
     Write-Step '5. Remote'
-    $remoteUrl = (Invoke-Native -File 'git' -Arguments @('remote', 'get-url', 'origin')).Output
-    $expected  = "https://github.com/$repoFull.git"
-    if (-not $remoteUrl -or $remoteUrl -match '^fatal') {
+    # Whether a remote exists is an exit code, not a message. `git remote
+    # get-url` writes "fatal: No such remote" to stderr and exits non-zero;
+    # matching on the text depends on git's locale and on stderr being merged.
+    $originProbe = Invoke-Native -File 'git' -Arguments @('remote', 'get-url', 'origin')
+    $hasOrigin   = ($originProbe.ExitCode -eq 0)
+    $remoteUrl   = if ($hasOrigin) { $originProbe.Output.Trim() } else { '' }
+    $expected    = "https://github.com/$repoFull.git"
+    if (-not $hasOrigin) {
         if ($Push) {
             if ($repoExists -or -not $ghReady) {
                 $null = Invoke-Native -File 'git' -Arguments @('remote', 'add', 'origin', $expected)
@@ -400,9 +425,16 @@ if (Test-Path $VenvPython) {
         else { Add-Result 'Dependencies' 'FAIL' ($install.Output -split "`n" | Select-Object -Last 3 | Out-String).Trim() }
     }
 
-    $ragReady = (Invoke-Native -File $VenvPython -Arguments @('-c','import chromadb;print("yes")')).Output -match 'yes'
-    if ($ragReady) { Add-Result 'Retrieval extra' 'OK' 'chromadb present' }
-    else { Add-Result 'Retrieval extra' 'WARN' 'chromadb absent: document questions are unavailable. Install with: .\.venv\Scripts\python -m pip install ".[rag]"' }
+    # Exit code, not a substring: chromadb prints telemetry and deprecation
+    # notices on import, and an import that failed can still produce output.
+    $ragProbe = Invoke-Native -File $VenvPython -Arguments @('-c','import chromadb,sys; sys.stdout.write(chromadb.__version__)')
+    $ragReady = ($ragProbe.ExitCode -eq 0)
+    if ($ragReady) {
+        $ragVersion = ($ragProbe.Output -split "`n" | Select-Object -Last 1).Trim()
+        Add-Result 'Retrieval extra' 'OK' "chromadb $ragVersion"
+    } else {
+        Add-Result 'Retrieval extra' 'WARN' 'chromadb absent: document questions are unavailable. Install with: .\.venv\Scripts\python -m pip install ".[rag]"'
+    }
 }
 
 # ====================================================== 8. Ollama
@@ -464,18 +496,32 @@ if (Test-Path $DemoDb) {
 
 Write-Step '11. Retrieval index'
 
-$chromaDir = Join-Path $Root 'chroma'
+# Where the index lives is $env:CHROMA_DIR, defaulting to chroma_db -- not a
+# folder name this script gets to guess. An earlier version looked for
+# "chroma", never found it, and rebuilt the index on every single run. Ask the
+# project instead: rag.index_exists() also returns false for an index that
+# exists but is empty, which a directory test cannot see.
 if (-not $ragReady) {
     Add-Result 'Retrieval index' 'SKIP' 'chromadb is not installed'
-} elseif (-not $ollamaUp) {
-    Add-Result 'Retrieval index' 'SKIP' 'building it needs the embedding model'
-} elseif (Test-Path $chromaDir) {
-    Add-Result 'Retrieval index' 'SKIP' 'already built'
 } else {
-    Write-Host '  Building the document index...' -ForegroundColor DarkGray
-    $ingest = Invoke-Native -File $VenvPython -Arguments @('ingest_docs.py')
-    if ($ingest.ExitCode -eq 0) { Add-Result 'Retrieval index' 'OK' 'built' }
-    else { Add-Result 'Retrieval index' 'WARN' ($ingest.Output -split "`n" | Select-Object -Last 2 | Out-String).Trim() }
+    $idx = Invoke-Native -File $VenvPython -Arguments @('-c','import rag,sys; sys.stdout.write("YES" if rag.index_exists() else "NO")')
+    $alreadyBuilt = ($idx.ExitCode -eq 0 -and $idx.Output -match 'YES')
+    if ($alreadyBuilt) {
+        $where = (Invoke-Native -File $VenvPython -Arguments @('-c','import os,rag,sys; sys.stdout.write(os.path.abspath(rag.CHROMA_DIR))')).Output
+        Add-Result 'Retrieval index' 'SKIP' "already built at $where"
+    } elseif (-not $ollamaUp) {
+        Add-Result 'Retrieval index' 'SKIP' 'building it needs the embedding model, and Ollama is not running'
+    } else {
+        Write-Host '  Building the document index (needs the embedding model)...' -ForegroundColor DarkGray
+        $ingest = Invoke-Native -File $VenvPython -Arguments @('ingest_docs.py')
+        $after = Invoke-Native -File $VenvPython -Arguments @('-c','import rag,sys; sys.stdout.write("YES" if rag.index_exists() else "NO")')
+        if ($after.Output -match 'YES') {
+            Add-Result 'Retrieval index' 'OK' 'built'
+        } else {
+            # Built is not "the command exited 0": it is "the index answers now".
+            Add-Result 'Retrieval index' 'WARN' ($ingest.Output -split "`n" | Select-Object -Last 2 | Out-String).Trim()
+        }
+    }
 }
 
 # ==================================================== 12. Tests
@@ -499,18 +545,85 @@ $iso = Invoke-Native -File $VenvPython -Arguments @('tools\check_isolation.py')
 if ($iso.ExitCode -eq 0) { Add-Result 'Isolation gate' 'OK' 'every assertion holds' }
 else { Add-Result 'Isolation gate' 'FAIL' ($iso.Output -split "`n" | Select-Object -Last 4 | Out-String).Trim() }
 
+# End-to-end, against a server this script starts: the probes, the dashboard,
+# the data views, and -- when a model is reachable -- real questions through
+# the real pipeline with their figures checked against the database. This is
+# the check that would have caught the startup-probe defect: it measures how
+# long /health takes and fails if the probe is not cheap.
+if (-not $Integration) {
+    Add-Result 'Integration' 'SKIP' 'pass -Integration to run the end-to-end checks'
+} else {
+    Write-Host '  Running the end-to-end checks; the model questions take tens of seconds each...' -ForegroundColor DarkGray
+    $intArgs = @('tools\check_integration.py')
+    if (-not $ollamaUp) { $intArgs += '--no-llm' }
+    $int = Invoke-Native -File $VenvPython -Arguments $intArgs
+    $intLine = ($int.Output -split "`n" | Where-Object { $_ -match 'passed,.*failed' } | Select-Object -Last 1)
+    if ($int.ExitCode -eq 0) {
+        $summary = if ($intLine) { $intLine.Trim() } else { 'all checks passed' }
+        Add-Result 'Integration' 'OK' $summary
+    } else {
+        Add-Result 'Integration' 'FAIL' ($int.Output -split "`n" | Select-Object -Last 6 | Out-String).Trim()
+    }
+}
+
 if (-not $RunEvals) {
-    Add-Result 'Evaluations' 'SKIP' 'pass -RunEvals to run them (needs Ollama, takes minutes)'
+    Add-Result 'Evaluations' 'SKIP' 'pass -RunEvals to run them (needs Ollama, takes hours for the full set)'
 } elseif (-not $ollamaUp) {
     Add-Result 'Evaluations' 'SKIP' 'Ollama is not running'
 } else {
-    Write-Host '  Running the evaluation set; this takes several minutes...' -ForegroundColor DarkGray
-    $ev = Invoke-Native -File $VenvPython -Arguments @('run_evals.py', '--cases', 'evals\cases_v2_dev.json')
-    if ($ev.ExitCode -eq 0) {
-        $line = ($ev.Output -split "`n" | Where-Object { $_ -match '\d+\s*/\s*\d+' } | Select-Object -Last 1)
-        Add-Result 'Evaluations' 'OK' $line.Trim()
+    # The three v2 sets are 81 + 49 + 68 = 198 cases. At the measured 35s
+    # median that is close to two hours, so the set is named rather than
+    # assumed, and the result file is reported so it can be committed.
+    $caseFile = "evals\cases_v2_$EvalSet.json"
+    if (-not (Test-Path $caseFile)) {
+        Add-Result 'Evaluations' 'FAIL' "$caseFile does not exist"
     } else {
-        Add-Result 'Evaluations' 'WARN' ($ev.Output -split "`n" | Select-Object -Last 2 | Out-String).Trim()
+        $n = (Invoke-Native -File $VenvPython -Arguments @('-c',"import json,sys; sys.stdout.write(str(len(json.load(open(r'$caseFile')))))")).Output.Trim()
+        Write-Host "  Running $n cases from $caseFile. At ~35s each this takes a while..." -ForegroundColor DarkGray
+        $ev = Invoke-Native -File $VenvPython -Arguments @('run_evals.py', '--cases', $caseFile)
+        $line = ($ev.Output -split "`n" | Where-Object { $_ -match '\d+\s*/\s*\d+' } | Select-Object -Last 1)
+        if ($ev.ExitCode -eq 0) {
+            Add-Result 'Evaluations' 'OK' "$EvalSet set, $n cases -- $($line.Trim())"
+        } else {
+            Add-Result 'Evaluations' 'WARN' ($ev.Output -split "`n" | Select-Object -Last 3 | Out-String).Trim()
+        }
+    }
+}
+
+# --------------------------------------------------- 12b. container image
+
+if (-not $Docker) {
+    Add-Result 'Container image' 'SKIP' 'pass -Docker to build it'
+} else {
+    $dockerProbe = Invoke-Native -File 'docker' -Arguments @('version', '--format', '{{.Server.Version}}')
+    if ($dockerProbe.ExitCode -ne 0) {
+        Add-Result 'Container image' 'WARN' "no Docker daemon: $($dockerProbe.Output -split "`n" | Select-Object -First 1)"
+    } else {
+        Write-Host "  Building boussole:$AppVersion with Docker $($dockerProbe.Output.Trim())..." -ForegroundColor DarkGray
+        $build = Invoke-Native -File 'docker' -Arguments @('build', '-f', 'deploy\docker\Dockerfile',
+                                                           '-t', "boussole:$AppVersion", '-t', 'boussole:latest', '.')
+        if ($build.ExitCode -ne 0) {
+            Add-Result 'Container image' 'FAIL' ($build.Output -split "`n" | Select-Object -Last 6 | Out-String).Trim()
+        } else {
+            Add-Result 'Container image' 'OK' "boussole:$AppVersion built"
+            # A built image is not a working one. Run it and ask it.
+            $cport = $Port + 1
+            $run = Invoke-Native -File 'docker' -Arguments @('run', '-d', '--rm', '-p', "127.0.0.1:${cport}:8000",
+                                                             '--name', 'boussole-check', "boussole:$AppVersion")
+            if ($run.ExitCode -ne 0) {
+                Add-Result 'Container run' 'FAIL' ($run.Output -split "`n" | Select-Object -Last 4 | Out-String).Trim()
+            } else {
+                $cdeadline = (Get-Date).AddSeconds(60)
+                $cready = $null
+                while ((Get-Date) -lt $cdeadline -and -not $cready) {
+                    try { $cready = Invoke-RestMethod -Uri "http://127.0.0.1:$cport/ready" -TimeoutSec 10 }
+                    catch { Start-Sleep -Milliseconds 500 }
+                }
+                if ($cready) { Add-Result 'Container run' 'OK' "answered /ready with $($cready.rows) rows on port $cport" }
+                else { Add-Result 'Container run' 'FAIL' "no answer from the container within 60s" }
+                $null = Invoke-Native -File 'docker' -Arguments @('stop', 'boussole-check')
+            }
+        }
     }
 }
 
@@ -528,26 +641,56 @@ if ($NoStart) {
     } else {
         $env:SALES_DB  = 'demo\demo_sales.db'
         $env:NO_BROWSER = '1'
+        # Redirected to a file, so a failure to start leaves evidence instead of
+        # disappearing with the hidden window.
         $proc = Start-Process -FilePath $VenvPython `
                               -ArgumentList @('cli.py','serve','--port',"$Port",'--no-browser') `
-                              -WorkingDirectory $Root -PassThru -WindowStyle Hidden
+                              -WorkingDirectory $Root -PassThru -WindowStyle Hidden `
+                              -RedirectStandardOutput $ServerLog -RedirectStandardError $ServerErrLog
         Add-Result 'Application' 'OK' "started detached (pid $($proc.Id))"
 
         Write-Step '14. Health'
+        # Wait on /health, which does no I/O, against a wall-clock deadline.
+        #
+        # An earlier version polled /api/status with a 3-second timeout. That
+        # route asks Ollama whether the model is loaded; measured on this
+        # machine it answers in 2.53s, so the probe was timing the model rather
+        # than the server and reported a failure against a server that was
+        # running correctly. The deadline is in seconds elapsed, not in
+        # attempts, so a slow machine is slow rather than failed.
+        $deadline = (Get-Date).AddSeconds($StartupTimeoutSec)
         $healthy = $false
-        for ($i = 0; $i -lt 40 -and -not $healthy; $i++) {
-            Start-Sleep -Milliseconds 500
+        $lastError = ''
+        while ((Get-Date) -lt $deadline -and -not $healthy) {
             if ($proc.HasExited) { break }
             try {
-                $status = Invoke-RestMethod -Uri "$BaseUrl/api/status" -TimeoutSec 3
+                $null = Invoke-RestMethod -Uri "$BaseUrl/health" -TimeoutSec 10
                 $healthy = $true
-            } catch { }
+            } catch {
+                $lastError = $_.Exception.Message
+                Start-Sleep -Milliseconds 400
+            }
         }
         if ($proc.HasExited) {
-            Add-Result 'Health' 'FAIL' "the server exited with code $($proc.ExitCode)"
+            Add-Result 'Health' 'FAIL' "the server exited with code $($proc.ExitCode). Log: $ServerLog"
+            if (Test-Path $ServerLog) {
+                Get-Content $ServerLog -Tail 15 | ForEach-Object { Write-Host "         $_" -ForegroundColor DarkYellow }
+            }
         } elseif (-not $healthy) {
-            Add-Result 'Health' 'FAIL' "no answer from $BaseUrl/api/status within 20s"
+            Add-Result 'Health' 'FAIL' "no answer from $BaseUrl/health within $StartupTimeoutSec s. Last error: $lastError"
+            if (Test-Path $ServerLog) {
+                Get-Content $ServerLog -Tail 15 | ForEach-Object { Write-Host "         $_" -ForegroundColor DarkYellow }
+            }
         } else {
+            # Liveness is not readiness: a server that is up with no readable
+            # database would pass /health and answer nothing useful.
+            try {
+                $readiness = Invoke-RestMethod -Uri "$BaseUrl/ready" -TimeoutSec 15
+                Add-Result 'Readiness' 'OK' "$($readiness.rows) rows readable"
+            } catch {
+                Add-Result 'Readiness' 'FAIL' $_.Exception.Message
+            }
+            $status = Invoke-RestMethod -Uri "$BaseUrl/api/status" -TimeoutSec 30
             Add-Result 'Health' 'OK' "$($status.rows) rows, $($status.date_min) to $($status.date_max), mode $($status.mode)"
             if ($status.ollama) { Add-Result 'Assistant' 'OK' $status.message }
             else { Add-Result 'Assistant' 'WARN' "$($status.message) -- the dashboard and data views work; questions will fail." }

@@ -28,6 +28,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "demo" / "demo_sales.db"
 
+# Generous on purpose. A first run on Windows pays for the interpreter start,
+# the imports and the virus scanner; the cost of waiting a little longer is a
+# few seconds, and the cost of being too strict is a false failure report.
+STARTUP_DEADLINE_S = float(os.environ.get("BOUSSOLE_STARTUP_DEADLINE_S", "90"))
+PROBE_TIMEOUT_S = float(os.environ.get("BOUSSOLE_PROBE_TIMEOUT_S", "10"))
+
 
 def free_port() -> int:
     with socket.socket() as s:
@@ -78,24 +84,67 @@ def main() -> int:
     app_db = str(Path(tmp) / "app.db")
     env = {**os.environ, "BOUSSOLE_MODE": "shared", "BOUSSOLE_SECRET": "isolation-check",
            "APP_DB": app_db, "SALES_DB": str(DEMO), "NO_BROWSER": "1"}
+    # Everything the subprocess writes goes to a file rather than a pipe. A pipe
+    # that nobody drains fills its buffer and deadlocks the server we are
+    # waiting for, and reading it only after the process exits gives nothing
+    # while it is still running -- which is precisely when the output is wanted.
+    log_path = Path(tmp) / "server.log"
+    log = open(log_path, "wb")
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "server:app", "--port", str(port),
-                             "--log-level", "warning"], cwd=str(ROOT), env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                             "--log-level", "info"], cwd=str(ROOT), env=env,
+                            stdout=log, stderr=subprocess.STDOUT)
+
+    def server_log(last: int = 25) -> str:
+        log.flush()
+        try:
+            lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return "(no server log)"
+        return "\n".join("    | " + ln for ln in lines[-last:]) or "    | (empty)"
+
     fails: list[str] = []
     try:
-        for _ in range(60):
+        # A wall-clock deadline, and a probe that does no work.
+        #
+        # The previous version polled /api/status with a 2s timeout. That route
+        # asks Ollama whether the model is loaded; on a real Windows machine it
+        # answered in 2.53s, so every poll timed out and the gate reported a
+        # failure against a server that was running correctly. /health touches
+        # nothing, and the deadline is counted in seconds elapsed rather than in
+        # attempts, so a slow machine is slow rather than failed.
+        began = time.monotonic()
+        healthy = False
+        last_error = ""
+        while time.monotonic() - began < STARTUP_DEADLINE_S:
+            if proc.poll() is not None:
+                print(f"check_isolation: the server exited at startup with code {proc.returncode}\n"
+                      f"{server_log()}", file=sys.stderr)
+                return 2
             try:
-                urllib.request.urlopen(base + "/api/status", timeout=2).read()
+                with urllib.request.urlopen(base + "/health", timeout=PROBE_TIMEOUT_S) as r:
+                    json.loads(r.read())
+                healthy = True
                 break
-            except Exception:
-                if proc.poll() is not None:
-                    err = (proc.stderr.read() or b"").decode("utf-8", "replace")[-800:]
-                    print(f"check_isolation: the server exited at startup\n{err}", file=sys.stderr)
-                    return 2
-                time.sleep(0.5)
-        else:
-            print("check_isolation: the server did not answer within 30s", file=sys.stderr)
+            except Exception as e:
+                last_error = f"{type(e).__name__}: {e}"
+                time.sleep(0.25)
+        if not healthy:
+            waited = time.monotonic() - began
+            print(f"check_isolation: no answer from {base}/health after {waited:.1f}s\n"
+                  f"  last error: {last_error}\n{server_log()}", file=sys.stderr)
             return 2
+        print(f"check_isolation: server ready in {time.monotonic() - began:.2f}s on port {port}")
+
+        # Readiness is a separate question from liveness: alive but with no
+        # readable database would make every assertion below meaningless.
+        try:
+            with urllib.request.urlopen(base + "/ready", timeout=PROBE_TIMEOUT_S) as r:
+                ready = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            print(f"check_isolation: the server is not ready: {e.read().decode('utf-8', 'replace')}\n"
+                  f"{server_log()}", file=sys.stderr)
+            return 2
+        print(f"check_isolation: {ready['rows']} rows readable from {ready['database']}")
 
         A, jar_a = visitor()
         B, jar_b = visitor()
@@ -165,6 +214,9 @@ def main() -> int:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
+        log.close()
+        if fails:                                    # the log is the evidence
+            print(f"check_isolation: last lines of the server log\n{server_log(40)}", file=sys.stderr)
 
     if fails:
         print("check_isolation: FAILED", file=sys.stderr)
