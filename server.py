@@ -95,6 +95,25 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+FAVICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
+    '<rect width="200" height="200" rx="44" fill="#0c3b3e"/>'
+    '<g fill="none" stroke="#12a58c" stroke-width="7">'
+    '<circle cx="100" cy="100" r="62"/>'
+    '<path d="M100 44v16M100 140v16M44 100h16M140 100h16"/>'
+    '</g>'
+    '<path d="M100 60l11 29 29 11-29 11-11 29-11-29-29-11 29-11z" fill="#f5b93a"/>'
+    '</svg>')
+
+
+@app.get("/favicon.ico")
+@app.get("/favicon.svg")
+def favicon():
+    """Served so the browser stops asking for one and logging a 404."""
+    return Response(content=FAVICON, media_type="image/svg+xml",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/api/status")
 def status():
     ok, msg = cc.check_ollama()
