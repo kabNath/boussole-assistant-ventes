@@ -1,0 +1,48 @@
+# The model Boussole post-trains, and why it rather than another.
+#
+# Qwen2.5-1.5B-Instruct, Apache-2.0.
+#
+#   licence     Apache-2.0, confirmed on the model's own repository. No usage
+#               restriction that affects a private deployment.
+#   size        1.5B. In 4-bit with LoRA on a 24 GB card this leaves room for
+#               generation during GRPO, where several completions per prompt
+#               and a reference model are the memory that actually hurts. A 7B
+#               trains but leaves no headroom for the RL phase.
+#   family      the same family as the qwen2.5:7b baseline already measured in
+#               this project, so a comparison between them is a comparison of
+#               size and post-training rather than of two unrelated models.
+#   tooling     native chat template, tool-calling format and JSON output;
+#               supported by transformers, PEFT, TRL and bitsandbytes without
+#               trust_remote_code.
+#   serving     an Ollama GGUF build of the same model exists, so a trained
+#               adapter can be merged, quantised and served the way Boussole
+#               already serves a model.
+#
+# It is not chosen for being recent, and the choice is not a claim that it is
+# the best available: it is the smallest model in the family already in the
+# product that leaves room for the reinforcement-learning phase on one 24 GB
+# card. If the pilot shows it cannot learn the task, the next step is 3B, not
+# a different ecosystem.
+#
+# revision: "@lock" means the exact commit is resolved once by
+# gpu/bootstrap.sh and written to gpu/models.lock.json. An unpinned model is a
+# moving target and train_sft.py refuses one.
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: "@lock"
+  params_billion: 1.5
+  layers: 28
+  hidden: 1536
+  licence: apache-2.0
+  load_in_4bit: true
+  quant_type: nf4
+  double_quant: true
+  device_map: auto
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  # Attention and MLP projections. Attention alone underfits a task that is
+  # as much about producing a format as about choosing a column.
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]

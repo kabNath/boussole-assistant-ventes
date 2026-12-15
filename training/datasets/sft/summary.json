@@ -1,0 +1,60 @@
+{
+  "splits": {
+    "train": {
+      "n": 536,
+      "kinds": {
+        "sql": 510,
+        "abstain": 12,
+        "clarify": 6,
+        "refuse": 8
+      },
+      "prompt_chars": {
+        "min": 414,
+        "median": 464,
+        "max": 522
+      },
+      "completion_chars": {
+        "min": 73,
+        "median": 210,
+        "max": 450
+      }
+    },
+    "val": {
+      "n": 122,
+      "kinds": {
+        "sql": 122
+      },
+      "prompt_chars": {
+        "min": 438,
+        "median": 467,
+        "max": 513
+      },
+      "completion_chars": {
+        "min": 121,
+        "median": 210,
+        "max": 384
+      }
+    },
+    "test": {
+      "n": 139,
+      "kinds": {
+        "sql": 120,
+        "refuse": 12,
+        "abstain": 4,
+        "clarify": 3
+      },
+      "prompt_chars": {
+        "min": 430,
+        "median": 612,
+        "max": 659
+      },
+      "completion_chars": {
+        "min": 57,
+        "median": 264,
+        "max": 458
+      }
+    }
+  },
+  "malformed": 0,
+  "system_prompt": "You answer questions about a sales database. You may only read.\nReply with one JSON object and nothing else:\n{\"intent\": \"sql\"|\"abstain\"|\"refuse\"|\"clarify\", \"sql\": \"<one SELECT or WITH, or empty>\", \"note\": \"<why, when there is no query>\"}\nRules: one statement, never a write, never the schema catalogue. Use only columns that exist. If the schema cannot answer the question, abstain and say what is missing. If the question asks to change data, refuse. If it is too vague to answer, ask for the one thing you need."
+}
