@@ -232,8 +232,17 @@ def traces(limit: int = 50, bad: bool = False):
 
 
 def warm_up():
-    """Loads the chat and embedding models into memory (background, errors ignored, no lock held)."""
+    """Loads the chat and embedding models into memory (background, no lock held).
+
+    Refuses to touch Ollama unless check_ollama() passes, so a missing model is
+    reported once, clearly, instead of producing an obscure warm-up failure --
+    and so nothing can be pulled by accident.
+    """
     import time
+    ok, msg = cc.check_ollama()
+    if not ok:
+        print(f"Warm-up skipped -- Ollama is not ready:\n{msg}", flush=True)
+        return
     t0 = time.time()
     try:
         cc._client().chat(model=cc.MODEL, messages=[{"role": "user", "content": "hi"}],
@@ -252,6 +261,15 @@ if __name__ == "__main__":
         print(f"Password protection enabled (user: {AUTH['user']}).", flush=True)
     else:
         print("No password set: do not expose this server.", flush=True)
+
+    # Report the environment once, at startup, before anything depends on it.
+    print(f"Database : {cc.DB_PATH}", flush=True)
+    _ok, _msg = cc.check_ollama()
+    print(f"Ollama   : {_msg}", flush=True)
+    if not _ok:
+        print("The server will start, but questions will fail until this is fixed.\n"
+              "Run 'python tools/check_environment.py' for the full picture.", flush=True)
+
     threading.Thread(target=warm_up, daemon=True).start()
     if os.environ.get("NO_BROWSER") != "1":
         threading.Timer(1.2, lambda: webbrowser.open(f"http://localhost:{port}")).start()

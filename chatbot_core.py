@@ -19,7 +19,12 @@ import verify
 
 DB_PATH = os.environ.get("SALES_DB", "sales.db")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:14b")
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+# Default corrected 2026-12-15: it was qwen2.5:14b, which is not installed on the
+# reference machine and which no measurement in this repository used. The published
+# 14/16 baseline on evals/cases_heldout2.json is a qwen2.5:7b result, so the default
+# now matches the baseline. Override with OLLAMA_MODEL; nothing is downloaded
+# automatically -- an absent model is reported, not fetched.
 MAX_ROWS = 200
 MAX_STEPS = 6
 MAX_CORRECTIONS = 1       # regenerations allowed when a number is not supported
@@ -158,16 +163,55 @@ def _client():
     return Client(host=OLLAMA_HOST, timeout=TIME_CAP_S)
 
 
+def installed_models():
+    """Model names Ollama reports, or an exception if the server is unreachable."""
+    listing = _client().list()
+    return [getattr(m, "model", None) or m.get("model", "") for m in listing.models]
+
+
+def _present(wanted, names):
+    """A bare name matches any tag of it: 'qwen2.5' matches 'qwen2.5:7b'."""
+    return any(n == wanted or (":" not in wanted and n.startswith(wanted + ":"))
+               for n in names)
+
+
 def check_ollama():
-    """Returns (ok, message): server reachable and model present?"""
+    """Returns (ok, message): is the server reachable, with both models present?
+
+    Checks the embedding model as well as the chat model: a missing embedding
+    model leaves the chat model working and silently breaks every RAG answer,
+    which is harder to diagnose than an outright failure.
+
+    Never downloads anything. A model that is absent is named in the message
+    together with the exact pull command, so the operator decides whether to
+    spend the bandwidth and the disk.
+    """
     try:
-        models = _client().list()
-        names = [getattr(m, "model", None) or m.get("model", "") for m in models.models]
+        names = installed_models()
+    except ImportError as e:
+        # A missing client library is not an unreachable server; saying so sends
+        # the operator to restart a service that was never the problem.
+        return False, (f"The Python package 'ollama' is not installed ({e}). "
+                       f"Run: pip install ollama")
     except Exception as e:
-        return False, f"Ollama is unreachable at {OLLAMA_HOST} ({e}). Run 'ollama serve'."
-    if not any(n == MODEL or (":" not in MODEL and n.startswith(MODEL + ":")) for n in names):
-        return False, f"Model '{MODEL}' not found. Run: ollama pull {MODEL}"
-    return True, "ok"
+        return False, (f"Ollama is unreachable at {OLLAMA_HOST} ({type(e).__name__}: {e}). "
+                       f"Start it with 'ollama serve', or set OLLAMA_HOST.")
+
+    missing = []
+    if not _present(MODEL, names):
+        missing.append((MODEL, "chat model (OLLAMA_MODEL)"))
+    if not _present(rag.EMBED_MODEL, names):
+        missing.append((rag.EMBED_MODEL, "embedding model (OLLAMA_EMBED_MODEL)"))
+
+    if missing:
+        lines = [f"{len(missing)} model(s) missing from Ollama at {OLLAMA_HOST}:"]
+        for name, role in missing:
+            lines.append(f"  - {name} ({role}) -> ollama pull {name}")
+        lines.append(f"Installed: {', '.join(sorted(names)) if names else '(none)'}")
+        lines.append("Nothing is downloaded automatically.")
+        return False, "\n".join(lines)
+
+    return True, f"ok (chat {MODEL}, embeddings {rag.EMBED_MODEL})"
 
 
 def reference_date():
