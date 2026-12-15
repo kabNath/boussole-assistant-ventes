@@ -1,0 +1,3 @@
+# Materialised schema variants: derived from demo/demo_sales.db by build.py,
+# reproducible from the seed in manifest.json, and not worth versioning.
+_schemas/

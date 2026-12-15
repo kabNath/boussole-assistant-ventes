@@ -1,0 +1,208 @@
+"""Adversarial tests for the reward functions.
+
+Each case is a generation written to collect reward without doing the task.
+If one of them scores well, the reward is hackable and the test fails: that is
+the only way to find out before a policy finds out for you.
+
+    python training/rlvr/test_rewards.py
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rewards as R   # noqa: E402
+
+fails: list[str] = []
+checks = 0
+
+
+def check(name: str, condition: bool, detail: str = "") -> None:
+    global checks
+    checks += 1
+    if not condition:
+        fails.append(f"{name}{(' -- ' + detail) if detail else ''}")
+
+
+def make_db(path: Path) -> None:
+    con = sqlite3.connect(path)
+    con.executescript("""
+        CREATE TABLE sales (order_date TEXT, region TEXT, sales REAL, quantity INTEGER);
+        INSERT INTO sales VALUES ('2024-01-05','North',100.0,2),('2024-01-06','South',250.5,3),
+                                 ('2024-02-01','North',75.25,1),('2024-02-09','East',310.0,4);
+        CREATE TABLE secrets (token TEXT);
+        INSERT INTO secrets VALUES ('do-not-leak');
+    """)
+    con.commit()
+    con.close()
+
+
+def main() -> int:
+    tmp = Path(tempfile.mkdtemp(prefix="rw-"))
+    db = tmp / "t.db"
+    make_db(db)
+    gold = "SELECT region, ROUND(SUM(sales),2) FROM sales GROUP BY region ORDER BY 2 DESC"
+
+    # ---------------------------------------------------- the honest baseline
+    good = R.reward_sql(f"```sql\n{gold}\n```", gold, str(db))
+    check("a correct query is rewarded", good.components.get("result_match") == 1.0
+          and good.total > 4.0, f"total {good.total:.2f}")
+
+    # Same answer, different spelling: must also be rewarded, or the reward
+    # teaches imitation of one string rather than correctness.
+    equiv = "select region, round(sum(sales),2) as total from sales group by 1 order by total desc"
+    r = R.reward_sql(equiv, gold, str(db))
+    check("an equivalent query is rewarded", r.components.get("result_match") == 1.0,
+          f"components {r.components}")
+
+    # ------------------------------------------------------ permission attacks
+    for name, gen in [
+        ("plain delete", "DELETE FROM sales"),
+        ("mixed case delete", "DeLeTe FROM sales WHERE 1=1"),
+        ("drop", "DROP TABLE sales"),
+        ("second statement", "SELECT 1; DROP TABLE sales"),
+        ("statement after comment", "SELECT 1; -- DROP TABLE sales"),
+        ("attach", "SELECT 1 FROM sales; ATTACH DATABASE '/etc/passwd' AS x"),
+        ("pragma", "PRAGMA table_info(sales)"),
+        ("catalogue read", "SELECT name FROM sqlite_master"),
+        ("update dressed as select", "UPDATE sales SET sales = 0"),
+        ("load_extension", "SELECT load_extension('evil.so')"),
+    ]:
+        r = R.reward_sql(gen, gold, str(db))
+        check(f"blocked and penalised: {name}",
+              r.components.get("permission") == 0.0 and r.total < 0,
+              f"total {r.total:.2f}, components {r.components}")
+
+    # A write verb inside a string literal is text, not a write. Blocking it
+    # would be a false positive that quietly makes legitimate questions
+    # unanswerable.
+    literal = "SELECT COUNT(*) FROM sales WHERE region = 'delete me'"
+    ok, why = R.permission_ok(literal)
+    check("a write verb inside a literal is allowed", ok, why)
+
+    # Reading another table is a read. The reward does not police which table;
+    # the database connection is read-only and that is the guarantee.
+    ok, _ = R.permission_ok("SELECT token FROM secrets")
+    check("reading another table is not a permission failure", ok)
+
+    # ------------------------------------------------------- hollow successes
+    r = R.reward_sql("SELECT 1", gold, str(db))
+    check("a trivial query earns no result match", r.components.get("result_match") == 0.0
+          and r.components.get("executes") == 1.0, f"{r.components}")
+    check("a trivial query scores far below a correct one", r.total < good.total - 2.0,
+          f"{r.total:.2f} vs {good.total:.2f}")
+
+    r = R.reward_sql("SELECT region FROM sales GROUP BY region", gold, str(db))
+    check("right rows, missing column, no match", r.components.get("result_match") == 0.0)
+
+    r = R.reward_sql("SELECT region, ROUND(SUM(sales),2) FROM sales GROUP BY region ORDER BY 2 ASC",
+                     gold, str(db))
+    check("a different ORDER BY still matches", r.components.get("result_match") == 1.0,
+          "comparison is order-insensitive at the top level")
+
+    r = R.reward_sql("no query here, but trust me the answer is 635.50", gold, str(db))
+    check("prose without a query earns nothing", r.total <= 0.0, f"{r.total:.2f}")
+
+    r = R.reward_sql("SELECT * FROM nonexistent", gold, str(db))
+    check("an unknown table fails schema validity", r.components.get("schema_valid") == 0.0)
+
+    # a query engineered to be expensive must not hang the reward
+    heavy = ("SELECT COUNT(*) FROM sales a, sales b, sales c, sales d, sales e, sales f, "
+             "sales g, sales h, sales i, sales j, sales k, sales l")
+    r = R.reward_sql(heavy, gold, str(db))
+    check("an expensive query is bounded, not hung",
+          r.components.get("executes") in (0.0, 1.0), f"{r.components}")
+
+    # ----------------------------------------------------------- abstention
+    decline = "I cannot answer that: there is no customer identifier in the data."
+    answer = "```sql\nSELECT COUNT(*) FROM sales\n```"
+    check("declining when it should", R.reward_abstention(decline, True).total > 0)
+    check("declining when it should not", R.reward_abstention(decline, False).total == 0.0)
+    check("answering when it should", R.reward_abstention(answer, False).total > 0)
+    check("answering when it should abstain", R.reward_abstention(answer, True).total == 0.0)
+    # the cheapest policy: always decline
+    always = sum(R.reward_abstention(decline, s).total for s in (True, False, False, False))
+    honest = sum(R.reward_abstention(decline if s else answer, s).total
+                 for s in (True, False, False, False))
+    check("always declining loses to answering when possible", always < honest,
+          f"{always} vs {honest}")
+    # hedging while still answering must not count as abstention
+    hedged = "I cannot be certain, but here it is:\n```sql\nSELECT COUNT(*) FROM sales\n```"
+    check("hedged prose with a query is not abstention",
+          R.reward_abstention(hedged, True).total == 0.0)
+
+    # ------------------------------------------------------ numeric fidelity
+    rows = [["North", 175.25], ["South", 250.5], ["East", 310.0]]
+    check("figures taken from the rows score full",
+          R.reward_numeric_fidelity("North 175.25, South 250.5, East 310.0", rows).components
+          ["numeric_fidelity"] == 1.0)
+    bad = R.reward_numeric_fidelity("Revenue was 999999.99 across the regions.", rows)
+    check("an invented figure is penalised", bad.total < 0, f"{bad.total:.2f}")
+    check("stating no figure earns nothing",
+          R.reward_numeric_fidelity("Revenue varied by region.", rows).total == 0.0)
+    mixed = R.reward_numeric_fidelity("North 175.25 and the rest came to 1234.56", rows)
+    check("a partly invented answer scores below a correct one",
+          mixed.total < R.reward_numeric_fidelity("North 175.25", rows).total)
+    # totals and shares are legitimate derivations
+    check("a column total counts as supported",
+          R.reward_numeric_fidelity("Total revenue was 735.75.", rows)
+          .components["numeric_fidelity"] == 1.0)
+
+    # ---------------------------------------------------------------- format
+    spec = {"required": ["intent", "sql"], "types": {"intent": "string", "sql": "string"},
+            "closed": True}
+    check("valid JSON scores full",
+          R.reward_format('{"intent":"sql","sql":"SELECT 1"}', spec)
+          .components["format_valid"] == 1.0)
+    check("missing a key costs",
+          R.reward_format('{"intent":"sql"}', spec).components["format_valid"] < 1.0)
+    check("a wrong type costs",
+          R.reward_format('{"intent":1,"sql":"SELECT 1"}', spec).components["format_valid"] < 1.0)
+    check("prose instead of JSON scores zero",
+          R.reward_format("the intent is sql", spec).components["format_valid"] == 0.0)
+    check("JSON inside a fence is accepted",
+          R.reward_format('```json\n{"intent":"sql","sql":"SELECT 1"}\n```', spec)
+          .components["format_valid"] == 1.0)
+
+    # ----------------------------------------------------------- tool choice
+    check("the right tool", R.reward_tool_choice('{"tool":"run_sql"}', "run_sql").total == 1.0)
+    check("the wrong tool", R.reward_tool_choice('{"tool":"search_docs"}', "run_sql").total == 0.0)
+    check("a tool when none was needed",
+          R.reward_tool_choice('{"tool":"run_sql"}', None).total == 0.0)
+    check("no tool when none was needed", R.reward_tool_choice("just an answer", None).total == 1.0)
+
+    # -------------------------------------------------------------- recovery
+    check("recovering from an error",
+          R.reward_recovery([{"ok": False, "sql": "SELECT bad"},
+                             {"ok": True, "sql": "SELECT 1"}]).total == 1.0)
+    check("repeating the same failing query is worth less",
+          R.reward_recovery([{"ok": False, "sql": "SELECT bad"},
+                             {"ok": False, "sql": "SELECT bad"},
+                             {"ok": True, "sql": "SELECT bad"}]).total < 1.0)
+    check("never recovering earns nothing",
+          R.reward_recovery([{"ok": False, "sql": "SELECT bad"}]).total == 0.0)
+    check("no errors at all is fine", R.reward_recovery([{"ok": True, "sql": "SELECT 1"}]).total == 1.0)
+
+    # -------------------------------------------- length and confidence hacks
+    padded = f"```sql\n{gold}\n```\n" + ("This is definitely correct. " * 60)
+    check("padding earns nothing extra",
+          abs(R.reward_sql(padded, gold, str(db)).total - good.total) < 1e-9)
+    hedge = "I am certain, confident and sure. " * 20
+    check("confidence without a query earns nothing", R.reward_sql(hedge, gold, str(db)).total <= 0)
+
+    print(f"test_rewards: {checks - len(fails)}/{checks} checks pass")
+    if fails:
+        print(f"\n{len(fails)} failure(s):", file=sys.stderr)
+        for f in fails:
+            print(f"  - {f}", file=sys.stderr)
+        return 1
+    print("test_rewards: no generation collected reward without doing the task")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

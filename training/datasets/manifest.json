@@ -1,0 +1,119 @@
+{
+  "built_at": "2026-12-15T17:07:19Z",
+  "seed": 20261216,
+  "per_family": 32,
+  "source_dataset": {
+    "path": "demo/demo_sales.db",
+    "sha256": "040ac83676903bd38f077110dec7a08af687e186d9cc93a4f8da8d821490224c"
+  },
+  "schemas": {
+    "base": {
+      "role": "train",
+      "sha256": "104c4049470ac1893c738721c4f6fa138ebc31fbbb8297417607c5d5ff5d3e3a"
+    },
+    "renamed": {
+      "role": "train",
+      "sha256": "ddbf9dc0a4b5e104fd65130ada57409675cade0e29a563d8f379fd0f945b6330"
+    },
+    "normalised": {
+      "role": "ood",
+      "sha256": "17abce3e718b84351a22801d8a3cd7e084d2655379a6af077a5d2558a0dc0fdd"
+    }
+  },
+  "families": {
+    "trained": [
+      "total",
+      "breakdown",
+      "top_n",
+      "time_series",
+      "compare",
+      "filtered",
+      "policy",
+      "having",
+      "multi_step",
+      "distinct",
+      "out_of_schema",
+      "ambiguous",
+      "destructive"
+    ],
+    "held_out": [
+      "ratio",
+      "extremum",
+      "injection"
+    ]
+  },
+  "splits": {
+    "train": {
+      "n": 536,
+      "schemas": [
+        "base",
+        "renamed"
+      ],
+      "duplicates_removed": 130
+    },
+    "val": {
+      "n": 122,
+      "schemas": [
+        "base",
+        "renamed"
+      ],
+      "duplicates_removed": 14
+    },
+    "test": {
+      "n": 139,
+      "schemas": [
+        "base",
+        "renamed",
+        "normalised"
+      ],
+      "duplicates_removed": 23,
+      "composition": "held-out families on trained schemas, plus every family on the OOD schema"
+    }
+  },
+  "by_family": {
+    "total": 64,
+    "breakdown": 64,
+    "top_n": 60,
+    "time_series": 60,
+    "compare": 44,
+    "filtered": 64,
+    "policy": 8,
+    "having": 62,
+    "multi_step": 28,
+    "distinct": 56,
+    "out_of_schema": 12,
+    "ambiguous": 6,
+    "destructive": 8
+  },
+  "by_kind": {
+    "sql": 752,
+    "abstain": 16,
+    "refuse": 20,
+    "clarify": 9
+  },
+  "leakage_checks": {
+    "questions": "exact match",
+    "queries": "normalised match",
+    "family_schema_pairs": "disjoint",
+    "violations": []
+  },
+  "dropped_for_question_overlap": {
+    "val": 50,
+    "test": 17
+  },
+  "generator_problems": [],
+  "files": {
+    "core_train.jsonl": {
+      "sha256": "b17871160dc20dcd4099954ed8c24be45582531be8417ec5698da1257a6cf1fa",
+      "bytes": 346244
+    },
+    "core_val.jsonl": {
+      "sha256": "41da679487d894e4370391d163c24ad39c87726f56f05479136c7db6edb7b515",
+      "bytes": 81785
+    },
+    "core_test.jsonl": {
+      "sha256": "e2b3da44bf1246a30e8a88442cfff7c7b35b3a0230617626f75c2ba2f88bd7db",
+      "bytes": 82606
+    }
+  }
+}
