@@ -171,7 +171,7 @@ def check(path: Path) -> list[str]:
         assigned.add(m.group(1).lower())
     for m in re.finditer(r"for\s*\(\s*\$(\w+)\s*=", names, re.I):
         assigned.add(m.group(1).lower())
-    for m in re.finditer(r"catch\s*(?:\[[^\]]+\]\s*)*\{", names, re.I):        # $_ inside catch
+    if re.search(r"catch\s*(?:\[[^\]]+\]\s*)*\{", names, re.I):        # $_ inside catch
         assigned.add("_")
 
     for name in sorted(assigned & READONLY):

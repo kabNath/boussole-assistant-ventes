@@ -88,8 +88,25 @@ line-length = 120
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B"]
-ignore = ["E501"]
+# E, F, W and B catch things that are wrong: undefined names, unused imports,
+# dead assignments, unchained exceptions, a zip whose length mismatch would
+# pass silently. Those are fixed.
+#
+# I (import sorting) and UP (rewrite to newer syntax) are deliberately not
+# selected. They would reformat files whose behaviour has been reviewed and
+# validated, for no behavioural gain, and a diff full of reordered imports
+# hides the changes that matter. Reconsider when a file is being rewritten for
+# another reason.
+select = ["E", "F", "W", "B"]
+# E501 is handled by line-length above; E402 is deliberate in the check_* and
+# test_* scripts, which insert the repository on sys.path before importing it.
+ignore = ["E501", "E402"]
+
+[tool.ruff.lint.per-file-ignores]
+# These scripts are run directly, not imported, and read better as a sequence
+# of statements than as a formatted module.
+"check_*.py" = ["E701", "E702"]
+"test_*.py" = ["E701", "E702"]
 
 [tool.pytest.ini_options]
 testpaths = ["."]

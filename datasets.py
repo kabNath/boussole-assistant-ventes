@@ -15,7 +15,6 @@ file that merely ends in `.db` is not a dataset.
 """
 from __future__ import annotations
 
-import os
 import sqlite3
 from dataclasses import dataclass, asdict
 from pathlib import Path

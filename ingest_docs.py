@@ -13,6 +13,6 @@ if __name__ == "__main__":
         n = rag.build_index(folder)
     except Exception as e:
         if "not found" in str(e).lower() or "pull" in str(e).lower():
-            raise SystemExit(f"Embedding model missing. Run: ollama pull {rag.EMBED_MODEL}\n({e})")
+            raise SystemExit(f"Embedding model missing. Run: ollama pull {rag.EMBED_MODEL}\n({e})") from e
         raise
     print(f"{n} chunks indexed in ChromaDB ({rag.CHROMA_DIR}/, collection '{rag.COLLECTION}') with {rag.EMBED_MODEL}")

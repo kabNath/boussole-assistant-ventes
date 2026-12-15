@@ -79,8 +79,8 @@ def main() -> int:
         line(OK, "Ollama", msg)
     else:
         line(BAD, "Ollama", "")
-        for l in msg.splitlines():
-            print(f"         {l}")
+        for detail_line in msg.splitlines():          # not `line`: that is this module's printer
+            print(f"         {detail_line}")
         problems.append("Ollama")
 
     # 4. RAG index

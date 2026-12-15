@@ -54,7 +54,7 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".json", ".yml", ".yaml", ".toml",
 
 def git(*args: str) -> list[str]:
     out = subprocess.run(["git", *args], capture_output=True, text=True)
-    return [l for l in out.stdout.splitlines() if l.strip()]
+    return [line for line in out.stdout.splitlines() if line.strip()]
 
 
 def main() -> int:

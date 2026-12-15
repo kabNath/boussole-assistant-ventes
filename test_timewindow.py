@@ -47,7 +47,7 @@ def question(cid):
 for cid, exp in EXPECTED.items():
     got = timewindow.resolve(question(cid), REF)
     check(f"resolve {cid}", [s for _, s in got] == [s for _, s in exp]
-          and all(e[0].lower() in g[0].lower() for g, e in zip(got, exp)), f"got {got}")
+          and all(e[0].lower() in g[0].lower() for g, e in zip(got, exp, strict=False)), f"got {got}")
     check(f"detect {cid}", timewindow.detect(question(cid)))
 
 for cid in NO_PERIOD:

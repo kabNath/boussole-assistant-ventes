@@ -9,7 +9,9 @@ checks and the SQL the model ran, so the verifier is judged against evidence.
     python tools/inspect_eval_answers.py evals/report_heldout2.json --id i-11
     python tools/inspect_eval_answers.py evals/report_heldout2.json --all
 """
-import argparse, json, sys
+import argparse
+import json
+import sys
 from pathlib import Path
 
 

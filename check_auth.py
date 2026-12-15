@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 import chatbot_core as cc  # noqa: E402
 import memory  # noqa: E402
 import server  # noqa: E402
-import store  # noqa: E402
 
 fails = []
 

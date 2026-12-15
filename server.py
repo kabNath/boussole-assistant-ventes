@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
@@ -354,7 +354,7 @@ def select_dataset(req: DatasetReq, request: Request):
     try:
         d = datasets.resolve(req.id)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
     owner = _owner(request)
     if owner is None:
         cc.DB_PATH = d.path      # local mode: one reader, read by cc._connect()
@@ -368,7 +368,7 @@ def get_schema(request: Request):
     try:
         return datasets.schema(_db(request))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}") from e
 
 
 @app.get("/api/preview")
@@ -376,7 +376,7 @@ def get_preview(request: Request, limit: int = 20, offset: int = 0):
     try:
         return datasets.preview(_db(request), limit, offset)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}") from e
 
 
 @app.get("/api/quality")
@@ -384,7 +384,7 @@ def get_quality(request: Request):
     try:
         return datasets.quality(_db(request))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}") from e
 
 
 # --------------------------------------------------------------- analytics --
@@ -398,7 +398,7 @@ def analytics_overview(request: Request, start: Optional[str] = None, end: Optio
     try:
         data = analytics.overview(_db(request), start, end)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}") from e
     data["dataset"] = _active_id()
     return data
 
@@ -409,7 +409,7 @@ def analytics_series(request: Request, measure: str = "revenue", grain: str = "m
     try:
         return analytics.series(_db(request), measure, grain, start, end)
     except analytics.UnknownDimension as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @app.get("/api/analytics/by-dimension")
@@ -419,7 +419,7 @@ def analytics_by_dimension(request: Request, dimension: str = "category", measur
     try:
         return analytics.by_dimension(_db(request), dimension, measure, start, end, limit)
     except analytics.UnknownDimension as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @app.get("/api/analytics/options")

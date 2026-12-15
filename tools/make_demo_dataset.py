@@ -132,10 +132,12 @@ def main():
 
     start, end = date.fromisoformat(a.start), date.fromisoformat(a.end)
     rows, breaches = generate(start, end, a.seed)
-    out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        w.writeheader(); w.writerows(rows)
+        w.writeheader()
+        w.writerows(rows)
     rev = sum(r["Sales_Amount"] for r in rows)
     print(f"{len(rows)} rows -> {out}  ({start} -> {end}, seed {a.seed})")
     print(f"  revenue {rev:,.2f} | deliberate policy breaches: {breaches} "

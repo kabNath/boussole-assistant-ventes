@@ -103,5 +103,5 @@ t("absent entity, invented figure fails", not any(c.values()))
 t("no flags -> no checks", ab.behaviour_checks({}, "anything at all") == {})
 
 print(f"{len(fails)} failure(s)" if fails else
-      f"test_answer_behaviour: all OK")
+      "test_answer_behaviour: all OK")
 sys.exit(1 if fails else 0)

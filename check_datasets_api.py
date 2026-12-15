@@ -14,7 +14,6 @@ os.environ.setdefault("SALES_DB", "sales.db")
 from fastapi.testclient import TestClient      # noqa: E402
 
 import analytics                               # noqa: E402
-import chatbot_core as cc                      # noqa: E402
 import server                                  # noqa: E402
 
 failures = []

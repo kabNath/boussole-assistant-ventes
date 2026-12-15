@@ -154,7 +154,7 @@ def search(query: str, k: int = 4, alpha: float = 0.7):
     res = col.query(query_embeddings=[q.tolist()], n_results=pool, include=["documents", "metadatas", "distances"])
     qt = _lex_tokens(query)
     hits = []
-    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
+    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0], strict=False):
         cos = 1.0 - float(dist)  # Chroma cosine distance = 1 - similarity
         lex = len(qt & _lex_tokens(meta["heading"] + " " + doc)) / (len(qt) or 1)
         hits.append({"source": meta["source"], "heading": meta["heading"], "text": doc,

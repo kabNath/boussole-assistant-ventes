@@ -1,0 +1,73 @@
+# Boussole -- release
+#
+# Triggered by a version tag. Builds the distribution, rebuilds the synthetic
+# dataset from its seed so the attached file is reproducible rather than
+# whatever happened to be committed, and drafts a GitHub release.
+#
+# The release is created as a DRAFT on purpose: publishing it is a decision,
+# not a side effect of pushing a tag.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build (for a manual run)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          python -m pip install --quiet --upgrade pip build
+          python -m build
+
+      - name: Rebuild the synthetic dataset from its seed
+        run: |
+          python -m pip install --quiet .
+          python cli.py demo --rebuild
+          sha256sum demo/demo_sales.csv demo/demo_sales.db | tee dist/demo-checksums.txt
+
+      - name: Gate -- tests and isolation must pass for a release
+        env:
+          SALES_DB: demo/demo_sales.db
+          APP_DB: release-app.db
+        run: |
+          for t in test_verify test_timewindow test_intent test_margin_guard \
+                   test_execution_match test_answer_behaviour test_context_block; do
+            python $t.py
+          done
+          python tools/check_isolation.py
+          python tools/privacy_check.py
+
+      - name: Package the demonstration dataset
+        run: |
+          mkdir -p dist
+          zip -j dist/boussole-demo-dataset.zip demo/demo_sales.csv demo/README.md
+
+      - name: Draft the release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Boussole ${{ github.ref_name }}
+          body_path: docs/RELEASE_NOTES_v0.1.0.md
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/boussole-demo-dataset.zip
+            dist/demo-checksums.txt

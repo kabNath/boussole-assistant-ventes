@@ -81,7 +81,7 @@ class Builder:
             try:
                 got = self.con.execute(probe).fetchall()
             except sqlite3.Error as e:
-                raise SystemExit(f"gold query failed for {category} / {q!r}:\n  {probe}\n  {e}")
+                raise SystemExit(f"gold query failed for {category} / {q!r}:\n  {probe}\n  {e}") from e
             if expect_rows and not got:
                 raise SystemExit(f"gold returned no rows for {category} / {q!r}:\n  {probe}")
             if not expect_rows and got and got[0][0] not in (None, 0):
@@ -534,7 +534,7 @@ def split(cases: list[dict]) -> dict[str, list[dict]]:
     by_cat: dict[str, list[dict]] = {}
     for c in cases:
         by_cat.setdefault(c["tags"][0], []).append(c)
-    for cat, group in by_cat.items():
+    for _cat, group in by_cat.items():
         group = sorted(group, key=lambda c: hashlib.sha256(
             c["id"].encode()).hexdigest())
         n = len(group)
