@@ -190,7 +190,10 @@ def check(path: Path) -> list[str]:
     # --- declared but unused parameters
     pm = re.search(r"param\s*\((.*?)\n\)", raw, re.S | re.I)
     if pm:
-        declared = {x.group(1).lower() for x in re.finditer(r"\$(\w+)", pm.group(1))}
+        # $true, $false and $null appear inside [Parameter(Mandatory = $true)]
+        # and are not parameter names.
+        declared = {x.group(1).lower() for x in re.finditer(r"\$(\w+)", pm.group(1))
+                    } - {"true", "false", "null"}
         body = names[pm.end():]
         for name in sorted(declared):
             if not re.search(rf"\${name}\b", body, re.I):
