@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boussole"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local-first AI business intelligence copilot: ask questions of a sales database in plain language, with every figure traceable to the SQL that produced it."
 readme = "README.md"
 requires-python = ">=3.10"

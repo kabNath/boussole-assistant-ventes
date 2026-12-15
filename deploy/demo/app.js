@@ -373,6 +373,10 @@ async function main() {
       `SQLite ${SQL.dbversion ? SQL.dbversion() : ''} compiled to WebAssembly, ${fmt(one('SELECT COUNT(*) FROM sales')[0])} rows read in your browser.`.trim();
     $('loading').classList.add('hidden');
     setView(['dash', 'data', 'assist'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dash');
+
+    // The model is resolved after the page is usable: claude.use() can take a
+    // minute to answer null, and the dashboard must not wait on it.
+    if (typeof initAssistant === 'function') initAssistant();
   } catch (e) {
     fail('SQLite or the dataset could not be loaded. Both ship with this page, so this is unexpected.',
          e && e.message ? e.message : String(e));

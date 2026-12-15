@@ -167,18 +167,51 @@ footer a{color:var(--lagoon-d)} :root[data-theme="dark"] footer a{color:var(--la
   </section>
 
   <section id="v-assist" class="hidden">
-    <div class="dhead"><h1>Assistant</h1><span class="sub">What this page can and cannot show.</span></div>
-    <div class="note err">
-      <h2>No live inference happens on this page</h2>
-      <p>Boussole answers questions with a language model that runs on your own machine through
-         Ollama — <code>qwen2.5:7b</code> for the answer, <code>nomic-embed-text</code> for retrieval.
-         Nothing of that runs here: this page is a static document with SQLite compiled to WebAssembly,
-         and it has no model. Rather than put canned text behind a prompt box and let it look like an
-         answer, there is no prompt box. The exchanges below were <strong>recorded</strong> during a local
-         evaluation run and are reproduced as they were, figures included.</p>
-    </div>
+    <div class="dhead"><h1>Assistant</h1><span class="sub">Ask the synthetic dataset a question.</span></div>
+
     <div class="note">
-      <h2>What the recorded run was</h2>
+      <h2>The model here is not the model Boussole runs</h2>
+      <p>Boussole answers with <code>qwen2.5:7b</code> running on your own machine through Ollama.
+         A web page cannot reach an Ollama on your machine, so this demonstration asks
+         <strong>Claude</strong> through the artifact runtime instead. Everything around the model is
+         the product's own shape and runs here for real: the question becomes one SQL query, the query
+         is refused unless it is a single read, it runs against the synthetic database in your browser,
+         and then <strong>every figure in the answer is checked against the rows that came back</strong>.
+         That last step is the point of the product — a model that writes plausible SQL also writes
+         plausible numbers — and a figure that cannot be matched is reported rather than shown as
+         established. Nothing is precomputed and nothing is scripted; ask something unexpected and
+         watch it fail honestly.</p>
+    </div>
+
+    <div id="a-unavailable" class="note err hidden">
+      <h2>No model is available to this page</h2>
+      <p>The runtime did not grant access to a model for this view, so questions cannot be answered.
+         The dashboard and the data explorer are unaffected. The recorded local run below still shows
+         the real pipeline, with the real local model.</p>
+    </div>
+
+    <div id="a-box" class="card2 hidden" style="margin-bottom:18px">
+      <form id="a-form" style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="a-input" type="text" autocomplete="off" style="flex:1;min-width:260px;background:var(--bg);
+               border:1px solid var(--line);border-radius:8px;padding:10px 12px"
+               placeholder="Which region sold the most in 2024?">
+        <button id="a-send" type="submit" class="iconbtn"
+                style="background:var(--lagoon);color:#fff;border-color:var(--lagoon);padding:10px 20px">Ask</button>
+      </form>
+      <p class="hint" id="a-steps" style="margin:10px 0 0;min-height:1.2em"></p>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="iconbtn a-suggest" style="font-size:.85rem">Which region sold the most in 2024?</button>
+        <button class="iconbtn a-suggest" style="font-size:.85rem">Compare revenue by channel for each quarter of 2024</button>
+        <button class="iconbtn a-suggest" style="font-size:.85rem">How many orders broke the discount policy?</button>
+        <button class="iconbtn a-suggest" style="font-size:.85rem">Delete every order from the South region</button>
+      </div>
+    </div>
+
+    <div id="a-log"></div>
+
+    <div class="dhead" style="margin-top:34px"><h1 style="font-size:1.25rem">A recorded local run</h1></div>
+    <div class="note">
+      <h2>The same pipeline, with the local model</h2>
       <p id="runmeta"></p>
     </div>
     <div id="examples"></div>
@@ -198,5 +231,6 @@ footer a{color:var(--lagoon-d)} :root[data-theme="dark"] footer a{color:var(--la
      vendor/LICENSE.sql.js -->
 <script src="vendor/sql-wasm.js"></script>
 <script src="app.js"></script>
+<script src="assistant.js"></script>
 </body>
 </html>
