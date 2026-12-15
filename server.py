@@ -21,6 +21,7 @@ from pydantic import BaseModel
 import analytics
 import chatbot_core as cc
 import datasets
+import paths
 import pipeline
 import rag
 import semantic
@@ -28,7 +29,9 @@ import sharing
 import store
 
 app = FastAPI(title="Boussole")
-STATIC = Path(__file__).parent / "static"
+# An installed copy keeps its data files under <prefix>/share/boussole,
+# not next to this module; paths.asset_dir finds either.
+STATIC = paths.asset_dir("static")
 
 # One model job at a time: the CPU cannot run two questions in parallel.
 MODEL_LOCK = threading.Lock()

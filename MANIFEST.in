@@ -1,0 +1,10 @@
+include README.md LICENSE requirements.txt requirements.lock.txt
+recursive-include static *
+recursive-include demo *.csv *.md
+recursive-include docs *.md
+recursive-include semantic *.json
+recursive-include evals *.json
+recursive-include tools *.py
+recursive-include deploy *
+exclude demo/*.db
+global-exclude *.pyc __pycache__/* .DS_Store

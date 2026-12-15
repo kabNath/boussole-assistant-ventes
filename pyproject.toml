@@ -1,0 +1,96 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boussole"
+version = "0.1.0"
+description = "Local-first AI business intelligence copilot: ask questions of a sales database in plain language, with every figure traceable to the SQL that produced it."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Kabore Wendenda Nathanael" }]
+keywords = ["business-intelligence", "text-to-sql", "rag", "local-first", "ollama", "sqlite"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Financial :: Spreadsheet",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+  "Private :: Do Not Upload",
+]
+
+# The application answers questions and serves its own interface with these.
+# Upper bounds are deliberate: a major release of FastAPI, Pydantic or Chroma
+# has broken this kind of application before, and an installation that
+# silently picks one up is not a reproducible installation.
+dependencies = [
+  "fastapi>=0.110,<1.0",
+  "uvicorn>=0.29,<1.0",
+  "pydantic>=2.6,<3.0",
+  "ollama>=0.4,<1.0",
+  "pandas>=2.0,<3.0",
+  "numpy>=1.24,<3.0",
+]
+
+[project.optional-dependencies]
+# Retrieval over the documents in docs/. The application starts and answers
+# database questions without it; only document questions need it.
+rag = ["chromadb>=0.5,<2.0"]
+# app.py, the first Streamlit interface, kept so the history still runs.
+legacy = ["streamlit>=1.40,<2.0"]
+dev = ["pytest>=8.0,<9.0", "ruff>=0.5,<1.0"]
+all = ["boussole[rag,legacy,dev]"]
+
+[project.urls]
+Homepage = "https://github.com/kabNath/boussole-assistant-ventes"
+Issues = "https://github.com/kabNath/boussole-assistant-ventes/issues"
+
+[project.scripts]
+boussole = "cli:main"
+
+# Boussole is an application, not a library: its modules sit at the top level
+# of the repository and keep plain names (store, datasets, memory, pipeline).
+# Those names would collide in a shared site-packages -- `datasets` above all.
+# So it installs into a virtual environment of its own, which is what the
+# install script, the Dockerfile and the CI workflow all do. It is explicitly
+# not meant to be pip-installed next to other projects, hence Private :: Do
+# Not Upload above.
+[tool.setuptools]
+py-modules = [
+  "cli", "paths", "server", "pipeline", "chatbot_core", "store", "sharing", "datasets", "analytics",
+  "rag", "semantic", "memory", "verify", "timewindow", "answer_behaviour", "load_data",
+  "ingest_docs", "run_evals", "generate_sample_data", "app",
+]
+include-package-data = true
+
+# package-data applies to packages, and this distribution has none: the
+# modules are top-level. Data files therefore go to <prefix>/share/boussole,
+# where paths.py looks for them. Without this, an installed copy serves an
+# empty interface -- which the first clean-environment install did.
+[tool.setuptools.data-files]
+"share/boussole/static" = ["static/*"]
+"share/boussole/demo" = ["demo/*.csv", "demo/*.md"]
+"share/boussole/docs" = ["docs/*.md"]
+"share/boussole/semantic" = ["semantic/*.json"]
+"share/boussole/evals" = ["evals/cases_v2_*.json"]
+"share/boussole/tools" = ["tools/*.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
