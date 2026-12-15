@@ -32,7 +32,8 @@ CACHE_TTL_S = 24 * 3600
 def _migrate(con):
     """Adds the columns introduced after the first version of app.db."""
     for table, col, ddl in (("sessions", "title", "TEXT DEFAULT ''"), ("messages", "meta", "TEXT"),
-                            ("traces", "cached", "INTEGER DEFAULT 0"), ("traces", "cache_key", "TEXT")):
+                            ("traces", "cached", "INTEGER DEFAULT 0"), ("traces", "cache_key", "TEXT"),
+                            ("sessions", "owner", "TEXT"), ("traces", "owner", "TEXT")):
         cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         if col not in cols:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
@@ -57,13 +58,37 @@ def new_id() -> str:
 
 # ---- sessions & messages -------------------------------------------------
 
-def ensure_session(session_id=None) -> str:
+def ensure_session(session_id=None, owner=None) -> str:
+    """Returns an existing conversation's id, or creates one.
+
+    `owner` is written only when given (shared mode); in local mode the column
+    stays NULL, which is what `_own` below reads as "belongs to this person".
+    """
+    sid = session_id or new_id()
+    now = time.time()
     with connect() as con:
-        if session_id and con.execute("SELECT 1 FROM sessions WHERE id=?", (session_id,)).fetchone():
-            return session_id
-        sid = session_id or new_id()
-        con.execute("INSERT OR IGNORE INTO sessions(id, created, updated) VALUES (?,?,?)", (sid, time.time(), time.time()))
-        return sid
+        row = con.execute("SELECT id FROM sessions WHERE id=?", (sid,)).fetchone()
+        if row is None:
+            con.execute("INSERT INTO sessions (id, created, updated, owner) VALUES (?,?,?,?)",
+                        (sid, now, now, owner))
+        else:
+            con.execute("UPDATE sessions SET updated=? WHERE id=?", (now, sid))
+    return sid
+
+
+def _own(sql: str, owner, params: tuple, column: str = "owner") -> tuple[str, tuple]:
+    """Adds an owner restriction to a query, or leaves it untouched.
+
+    An owner of None means local mode: no restriction, so the behaviour of the
+    single-user application is exactly what it was. A string restricts the
+    query to that owner's own rows, and to rows with no owner at all, so a
+    database written in local mode stays readable after a switch to shared.
+    """
+    if owner is None:
+        return sql, params
+    marker = " /*OWNER*/"
+    assert marker in sql, sql
+    return sql.replace(marker, f" AND ({column}=? OR {column} IS NULL)"), params + (owner,)
 
 
 def add_message(session_id, role, content, meta=None) -> int:
@@ -91,9 +116,10 @@ def get_messages(session_id, since_id=0, with_meta=False):
     return out
 
 
-def get_session(session_id):
+def get_session(session_id, owner=None):
     with connect() as con:
-        r = con.execute("SELECT * FROM sessions WHERE id=?", (session_id,)).fetchone()
+        sql, params = _own("SELECT * FROM sessions WHERE id=? /*OWNER*/", owner, (session_id,))
+        r = con.execute(sql, params).fetchone()
         return dict(r) if r else None
 
 
@@ -119,21 +145,29 @@ def set_title_if_empty(session_id, text):
                     (make_title(text), session_id))
 
 
-def rename_session(session_id, title) -> bool:
+def rename_session(session_id, title, owner=None) -> bool:
     title = make_title(title)
     if not title:
         return False
     with connect() as con:
-        return con.execute("UPDATE sessions SET title=? WHERE id=?", (title, session_id)).rowcount > 0
+        sql, params = _own("UPDATE sessions SET title=? WHERE id=? /*OWNER*/", owner, (title, session_id))
+        return con.execute(sql, params).rowcount > 0
 
 
-def list_sessions(limit=100):
-    """Conversations with at least one message, most recently updated first."""
+def list_sessions(limit=100, owner=None):
+    """Conversations with at least one message, most recently updated first.
+
+    With an owner, only that owner's conversations: this is the filter whose
+    absence would show every visitor of a shared deployment every other
+    visitor's conversations.
+    """
     with connect() as con:
-        rows = con.execute(
+        sql, params = _own(
             """SELECT s.id, s.title, s.created, s.updated, COUNT(m.id) AS n_messages
                FROM sessions s JOIN messages m ON m.session_id = s.id
-               GROUP BY s.id ORDER BY s.updated DESC LIMIT ?""", (limit,)).fetchall()
+               WHERE 1=1 /*OWNER*/
+               GROUP BY s.id ORDER BY s.updated DESC LIMIT ?""", owner, (), column="s.owner")
+        rows = con.execute(sql.replace("LIMIT ?", "LIMIT ?"), params + (limit,)).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -145,8 +179,12 @@ def list_sessions(limit=100):
         return out
 
 
-def delete_session(session_id) -> bool:
+def delete_session(session_id, owner=None) -> bool:
+    """Deletes a conversation. With an owner, only if it is theirs."""
     with connect() as con:
+        sql, params = _own("SELECT id FROM sessions WHERE id=? /*OWNER*/", owner, (session_id,))
+        if con.execute(sql, params).fetchone() is None:
+            return False
         con.execute("DELETE FROM messages WHERE session_id=?", (session_id,))
         con.execute("DELETE FROM traces WHERE session_id=?", (session_id,))
         return con.execute("DELETE FROM sessions WHERE id=?", (session_id,)).rowcount > 0
@@ -158,17 +196,21 @@ def save_trace(t: dict):
     with connect() as con:
         con.execute(
             """INSERT OR REPLACE INTO traces(id, session_id, created, question, standalone, intent, answer, steps,
-               n_sql, n_docs, verified, unsupported, duration_ms, error, model, feedback, feedback_note, cached, cache_key)
+               n_sql, n_docs, verified, unsupported, duration_ms, error, model, feedback, feedback_note, cached,
+               cache_key, owner)
                VALUES (:id,:session_id,:created,:question,:standalone,:intent,:answer,:steps,:n_sql,:n_docs,
-               :verified,:unsupported,:duration_ms,:error,:model,:feedback,:feedback_note,:cached,:cache_key)""",
-            {"cached": 0, "cache_key": None, **t, "steps": json.dumps(t.get("steps", []), ensure_ascii=False),
+               :verified,:unsupported,:duration_ms,:error,:model,:feedback,:feedback_note,:cached,:cache_key,:owner)""",
+            {"cached": 0, "cache_key": None, "owner": None, **t,
+             "steps": json.dumps(t.get("steps", []), ensure_ascii=False),
              "unsupported": json.dumps(t.get("unsupported", []), ensure_ascii=False),
              "feedback": t.get("feedback"), "feedback_note": t.get("feedback_note")})
 
 
-def set_feedback(trace_id, score: int, note: str = ""):
+def set_feedback(trace_id, score: int, note: str = "", owner=None):
     with connect() as con:
-        cur = con.execute("UPDATE traces SET feedback=?, feedback_note=? WHERE id=?", (score, note, trace_id))
+        sql, params = _own("UPDATE traces SET feedback=?, feedback_note=? WHERE id=? /*OWNER*/",
+                           owner, (score, note, trace_id))
+        cur = con.execute(sql, params)
         if cur.rowcount and score == -1:   # a wrong answer must not be served again from the cache
             row = con.execute("SELECT cache_key FROM traces WHERE id=?", (trace_id,)).fetchone()
             if row and row["cache_key"]:
@@ -203,10 +245,12 @@ def cache_delete(key):
         return con.execute("DELETE FROM answer_cache WHERE key=?", (key,)).rowcount > 0
 
 
-def list_traces(limit=50, only_bad=False):
+def list_traces(limit=50, only_bad=False, owner=None):
     with connect() as con:
-        q = "SELECT * FROM traces" + (" WHERE feedback=-1 OR verified=0 OR error IS NOT NULL" if only_bad else "")
-        rows = con.execute(q + " ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+        q = ("SELECT * FROM traces WHERE 1=1 /*OWNER*/"
+             + (" AND (feedback=-1 OR verified=0 OR error IS NOT NULL)" if only_bad else ""))
+        sql, params = _own(q, owner, ())
+        rows = con.execute(sql + " ORDER BY created DESC LIMIT ?", params + (limit,)).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -216,11 +260,13 @@ def list_traces(limit=50, only_bad=False):
         return out
 
 
-def stats():
+def stats(owner=None):
     with connect() as con:
-        r = con.execute("""SELECT COUNT(*) n, AVG(duration_ms) avg_ms,
+        sql = """SELECT COUNT(*) n, AVG(duration_ms) avg_ms,
             SUM(CASE WHEN verified=1 THEN 1 ELSE 0 END) ok,
             SUM(CASE WHEN error IS NOT NULL THEN 1 ELSE 0 END) errors,
             SUM(CASE WHEN feedback=1 THEN 1 ELSE 0 END) up, SUM(CASE WHEN feedback=-1 THEN 1 ELSE 0 END) down
-            FROM traces""").fetchone()
+            FROM traces WHERE 1=1 /*OWNER*/"""
+        sql, params = _own(sql, owner, ())
+        r = con.execute(sql, params).fetchone()
         return dict(r)

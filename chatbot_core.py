@@ -4,6 +4,7 @@
 - search_docs : RAG search in the sales documents (policies, category sheets, guides)
 """
 import json
+import contextvars
 import os
 import re
 import sqlite3
@@ -18,6 +19,27 @@ import timewindow
 import verify
 
 DB_PATH = os.environ.get("SALES_DB", "sales.db")
+
+# Which database a query reads is per-request, not per-process. A shared
+# deployment lets each visitor pick their own dataset, and assigning to the
+# module-level DB_PATH would change the database under every request already
+# in flight. A ContextVar is scoped to the asyncio task or the thread serving
+# one request, so a selection cannot leak out of it.
+_db_override: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("boussole_db", default=None)
+
+
+def active_db() -> str:
+    """The database this request must read: the per-request one, else DB_PATH."""
+    return _db_override.get() or DB_PATH
+
+
+def use_db(path: str | None):
+    """Binds a database for the current request. Returns the token to reset with."""
+    return _db_override.set(str(path) if path else None)
+
+
+def reset_db(token) -> None:
+    _db_override.reset(token)
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
 # Default corrected 2026-12-15: it was qwen2.5:14b, which is not installed on the
@@ -137,7 +159,7 @@ def _tools(intent: str = "auto"):
 
 def _connect():
     # Read-only: no write is possible, whatever the model generates.
-    con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{active_db()}?mode=ro", uri=True)
     con.execute("PRAGMA query_only = ON")
     return con
 

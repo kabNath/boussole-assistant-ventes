@@ -3,6 +3,7 @@
 Run: python server.py   then open http://localhost:8000
 """
 import base64
+from contextlib import contextmanager
 import json
 import os
 import queue
@@ -13,7 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
@@ -23,6 +24,7 @@ import datasets
 import pipeline
 import rag
 import semantic
+import sharing
 import store
 
 app = FastAPI(title="Boussole")
@@ -90,6 +92,51 @@ class RenameReq(BaseModel):
     title: str
 
 
+# ----------------------------------------------------------------- owner --
+# In local mode every conversation belongs to the one person at the keyboard
+# and `_owner` is None, which every store function reads as "no restriction".
+# In shared mode each browser carries a signed cookie, and that owner id scopes
+# the conversations it may list, read, rename and delete, and which dataset it
+# sees. See sharing.py for what this does and does not claim to be.
+
+@app.middleware("http")
+async def owner_cookie(request: Request, call_next):
+    if not sharing.is_shared():
+        request.state.owner = None
+        return await call_next(request)
+    owner = sharing.verify(request.cookies.get(sharing.COOKIE, ""))
+    fresh = owner is None
+    if fresh:
+        owner = sharing.new_owner()
+    request.state.owner = owner
+    response = await call_next(request)
+    if fresh:
+        # Set on the outgoing response, not on an injected Response object:
+        # /api/chat returns a StreamingResponse, which would discard it.
+        response.set_cookie(sharing.COOKIE, sharing.sign(owner), max_age=sharing.COOKIE_MAX_AGE,
+                            httponly=True, samesite="lax")
+    return response
+
+
+def _owner(request: Request):
+    return getattr(request.state, "owner", None)
+
+
+def _db(request: Request) -> str:
+    """The database this request reads."""
+    return sharing.dataset(_owner(request), cc.DB_PATH)
+
+
+@contextmanager
+def _bound_db(request: Request):
+    """Binds this request's database for the duration of the block."""
+    token = cc.use_db(_db(request))
+    try:
+        yield
+    finally:
+        cc.reset_db(token)
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
@@ -115,13 +162,14 @@ def favicon():
 
 
 @app.get("/api/status")
-def status():
+def status(request: Request):
     ok, msg = cc.check_ollama()
+    db = _db(request)
     info = {"ollama": ok, "message": msg, "model": cc.MODEL, "rag": rag.index_exists(),
-            "rows": 0, "date_min": None, "date_max": None,
-            "dataset": _active_id(), "dataset_path": cc.DB_PATH}
+            "rows": 0, "date_min": None, "date_max": None, "mode": sharing.mode(),
+            "dataset": _active_id(db), "dataset_path": db}
     try:
-        with cc._connect() as con:
+        with _bound_db(request), cc._connect() as con:
             n, lo, hi = con.execute("SELECT COUNT(*), MIN(order_date), MAX(order_date) FROM sales").fetchone()
         info.update(rows=n, date_min=lo, date_max=hi)
     except Exception as e:
@@ -130,9 +178,9 @@ def status():
 
 
 @app.get("/api/kpis")
-def kpis():
+def kpis(request: Request):
     """Indicators for the reference day (today, or the last day of the data) + 14 days of history."""
-    with cc._connect() as con:
+    with _bound_db(request), cc._connect() as con:
         cols = {r[1] for r in con.execute("PRAGMA table_info(sales)")}
         hi = con.execute("SELECT MAX(order_date) FROM sales").fetchone()[0]
         ref = min(date.today().isoformat(), hi)
@@ -179,13 +227,18 @@ def kpis():
 
 
 @app.post("/api/chat")
-def chat(req: ChatReq):
+def chat(req: ChatReq, request: Request):
     """Streamed answer (Server-Sent Events): progress, then the final result."""
     q: "queue.Queue" = queue.Queue()
+    owner, db = _owner(request), _db(request)
 
     def worker():
+        # A new thread starts with an empty context, so the dataset this
+        # request answers from has to be bound again inside it.
+        cc.use_db(db)
         try:
-            r = pipeline.respond(req.message, req.session_id, on_event=q.put, no_cache=req.no_cache, lock=MODEL_LOCK)
+            r = pipeline.respond(req.message, req.session_id, on_event=q.put, no_cache=req.no_cache,
+                                 lock=MODEL_LOCK, owner=owner)
             if r["error"]:
                 q.put({"type": "error", "message": r["error"], "session_id": r["session_id"]})
             else:
@@ -209,14 +262,14 @@ def chat(req: ChatReq):
 
 
 @app.get("/api/sessions")
-def sessions(limit: int = 100):
+def sessions(request: Request, limit: int = 100):
     """Conversation list for the sidebar (only conversations that have messages)."""
-    return {"sessions": store.list_sessions(limit)}
+    return {"sessions": store.list_sessions(limit, owner=_owner(request))}
 
 
 @app.get("/api/session/{session_id}")
-def session(session_id: str):
-    s = store.get_session(session_id)
+def session(session_id: str, request: Request):
+    s = store.get_session(session_id, owner=_owner(request))
     if not s:
         return {"exists": False, "messages": []}
     return {"exists": True, "id": s["id"], "title": s.get("title") or "", "summary": s["summary"],
@@ -224,23 +277,24 @@ def session(session_id: str):
 
 
 @app.patch("/api/session/{session_id}")
-def rename_session(session_id: str, req: RenameReq):
-    if not store.rename_session(session_id, req.title):
+def rename_session(session_id: str, req: RenameReq, request: Request):
+    if not store.rename_session(session_id, req.title, owner=_owner(request)):
         raise HTTPException(status_code=404, detail="Unknown conversation or empty title")
     return {"ok": True}
 
 
 @app.delete("/api/session/{session_id}")
-def delete_session(session_id: str):
-    return {"ok": store.delete_session(session_id)}
+def delete_session(session_id: str, request: Request):
+    return {"ok": store.delete_session(session_id, owner=_owner(request))}
 
 
 @app.post("/api/feedback")
-def feedback(req: FeedbackReq):
-    ok = store.set_feedback(req.trace_id, req.score, req.note)
+def feedback(req: FeedbackReq, request: Request):
+    owner = _owner(request)
+    ok = store.set_feedback(req.trace_id, req.score, req.note, owner=owner)
     promoted = False
     if ok and req.score == 1 and req.promote_sql:
-        t = next((x for x in store.list_traces(500) if x["id"] == req.trace_id), None)
+        t = next((x for x in store.list_traces(500, owner=owner) if x["id"] == req.trace_id), None)
         sqls = [s["sql"] for s in (t or {}).get("steps", []) if s.get("type") == "sql_start"]
         if t and len(sqls) == 1 and t["verified"]:
             ref, _, _ = cc.reference_date()   # today's date becomes a reusable parameter
@@ -249,8 +303,9 @@ def feedback(req: FeedbackReq):
 
 
 @app.get("/api/traces")
-def traces(limit: int = 50, bad: bool = False):
-    return {"stats": store.stats(), "traces": store.list_traces(limit, only_bad=bad)}
+def traces(request: Request, limit: int = 50, bad: bool = False):
+    owner = _owner(request)
+    return {"stats": store.stats(owner=owner), "traces": store.list_traces(limit, only_bad=bad, owner=owner)}
 
 
 
@@ -264,18 +319,19 @@ class DatasetReq(BaseModel):
     id: str
 
 
-def _active_id() -> str:
+def _active_id(db: str | None = None) -> str:
     """The active dataset as an id, or the raw path when it is not discoverable."""
-    here = Path(cc.DB_PATH).resolve()
+    db = db or cc.DB_PATH
+    here = Path(db).resolve()
     for d in datasets.discover():
         if Path(d.path) == here:
             return d.id
-    return cc.DB_PATH
+    return db
 
 
 @app.get("/api/datasets")
-def list_datasets():
-    active = _active_id()
+def list_datasets(request: Request):
+    active = _active_id(_db(request))
     out = []
     for d in datasets.discover():
         item = d.to_dict()
@@ -285,35 +341,45 @@ def list_datasets():
 
 
 @app.post("/api/dataset")
-def select_dataset(req: DatasetReq):
+def select_dataset(req: DatasetReq, request: Request):
+    """Selects the dataset this visitor reads.
+
+    In shared mode the choice is recorded against the owner, never assigned to
+    the module-level cc.DB_PATH: that assignment would change the database
+    under every other visitor, including requests already in flight.
+    """
     try:
         d = datasets.resolve(req.id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
-    cc.DB_PATH = d.path          # read by cc._connect() on every query
+    owner = _owner(request)
+    if owner is None:
+        cc.DB_PATH = d.path      # local mode: one reader, read by cc._connect()
+    else:
+        sharing.set_dataset(owner, d.path)
     return {"active": d.id, "dataset": d.to_dict()}
 
 
 @app.get("/api/schema")
-def get_schema():
+def get_schema(request: Request):
     try:
-        return datasets.schema(cc.DB_PATH)
+        return datasets.schema(_db(request))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
 
 
 @app.get("/api/preview")
-def get_preview(limit: int = 20, offset: int = 0):
+def get_preview(request: Request, limit: int = 20, offset: int = 0):
     try:
-        return datasets.preview(cc.DB_PATH, limit, offset)
+        return datasets.preview(_db(request), limit, offset)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
 
 
 @app.get("/api/quality")
-def get_quality():
+def get_quality(request: Request):
     try:
-        return datasets.quality(cc.DB_PATH)
+        return datasets.quality(_db(request))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
 
@@ -325,9 +391,9 @@ def get_quality():
 # can show the user exactly how a number was obtained.
 
 @app.get("/api/analytics/overview")
-def analytics_overview(start: Optional[str] = None, end: Optional[str] = None):
+def analytics_overview(request: Request, start: Optional[str] = None, end: Optional[str] = None):
     try:
-        data = analytics.overview(cc.DB_PATH, start, end)
+        data = analytics.overview(_db(request), start, end)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
     data["dataset"] = _active_id()
@@ -335,20 +401,20 @@ def analytics_overview(start: Optional[str] = None, end: Optional[str] = None):
 
 
 @app.get("/api/analytics/series")
-def analytics_series(measure: str = "revenue", grain: str = "month",
+def analytics_series(request: Request, measure: str = "revenue", grain: str = "month",
                      start: Optional[str] = None, end: Optional[str] = None):
     try:
-        return analytics.series(cc.DB_PATH, measure, grain, start, end)
+        return analytics.series(_db(request), measure, grain, start, end)
     except analytics.UnknownDimension as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/analytics/by-dimension")
-def analytics_by_dimension(dimension: str = "category", measure: str = "revenue",
+def analytics_by_dimension(request: Request, dimension: str = "category", measure: str = "revenue",
                            start: Optional[str] = None, end: Optional[str] = None,
                            limit: int = 20):
     try:
-        return analytics.by_dimension(cc.DB_PATH, dimension, measure, start, end, limit)
+        return analytics.by_dimension(_db(request), dimension, measure, start, end, limit)
     except analytics.UnknownDimension as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -393,6 +459,9 @@ if __name__ == "__main__":
         print("No password set: do not expose this server.", flush=True)
 
     # Report the environment once, at startup, before anything depends on it.
+    print(f"Mode     : {sharing.mode()}", flush=True)
+    for _w in sharing.warnings():
+        print(f"WARNING  : {_w}", flush=True)
     print(f"Database : {cc.DB_PATH}", flush=True)
     _ok, _msg = cc.check_ollama()
     print(f"Ollama   : {_msg}", flush=True)
