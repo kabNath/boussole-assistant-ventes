@@ -17,7 +17,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
+import analytics
 import chatbot_core as cc
+import datasets
 import pipeline
 import rag
 import semantic
@@ -97,7 +99,8 @@ def index():
 def status():
     ok, msg = cc.check_ollama()
     info = {"ollama": ok, "message": msg, "model": cc.MODEL, "rag": rag.index_exists(),
-            "rows": 0, "date_min": None, "date_max": None}
+            "rows": 0, "date_min": None, "date_max": None,
+            "dataset": _active_id(), "dataset_path": cc.DB_PATH}
     try:
         with cc._connect() as con:
             n, lo, hi = con.execute("SELECT COUNT(*), MIN(order_date), MAX(order_date) FROM sales").fetchone()
@@ -229,6 +232,114 @@ def feedback(req: FeedbackReq):
 @app.get("/api/traces")
 def traces(limit: int = 50, bad: bool = False):
     return {"stats": store.stats(), "traces": store.list_traces(limit, only_bad=bad)}
+
+
+
+# ---------------------------------------------------------------- datasets --
+# Which dataset is active changes every number the application reports, so it
+# is explicit, visible in /api/status, and selectable only from the databases
+# discovered under the project. An id that discovery did not produce does not
+# resolve, which is what closes the door on path traversal.
+
+class DatasetReq(BaseModel):
+    id: str
+
+
+def _active_id() -> str:
+    """The active dataset as an id, or the raw path when it is not discoverable."""
+    here = Path(cc.DB_PATH).resolve()
+    for d in datasets.discover():
+        if Path(d.path) == here:
+            return d.id
+    return cc.DB_PATH
+
+
+@app.get("/api/datasets")
+def list_datasets():
+    active = _active_id()
+    out = []
+    for d in datasets.discover():
+        item = d.to_dict()
+        item["is_active"] = d.id == active
+        out.append(item)
+    return {"datasets": out, "active": active}
+
+
+@app.post("/api/dataset")
+def select_dataset(req: DatasetReq):
+    try:
+        d = datasets.resolve(req.id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    cc.DB_PATH = d.path          # read by cc._connect() on every query
+    return {"active": d.id, "dataset": d.to_dict()}
+
+
+@app.get("/api/schema")
+def get_schema():
+    try:
+        return datasets.schema(cc.DB_PATH)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+
+
+@app.get("/api/preview")
+def get_preview(limit: int = 20, offset: int = 0):
+    try:
+        return datasets.preview(cc.DB_PATH, limit, offset)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+
+
+@app.get("/api/quality")
+def get_quality():
+    try:
+        return datasets.quality(cc.DB_PATH)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+
+
+# --------------------------------------------------------------- analytics --
+# Every figure below is computed by the database from the selected dataset.
+# The language model is not involved: a KPI an LLM produced is a KPI nobody
+# can audit. Each response carries the SQL that produced it, so the interface
+# can show the user exactly how a number was obtained.
+
+@app.get("/api/analytics/overview")
+def analytics_overview(start: Optional[str] = None, end: Optional[str] = None):
+    try:
+        data = analytics.overview(cc.DB_PATH, start, end)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+    data["dataset"] = _active_id()
+    return data
+
+
+@app.get("/api/analytics/series")
+def analytics_series(measure: str = "revenue", grain: str = "month",
+                     start: Optional[str] = None, end: Optional[str] = None):
+    try:
+        return analytics.series(cc.DB_PATH, measure, grain, start, end)
+    except analytics.UnknownDimension as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/analytics/by-dimension")
+def analytics_by_dimension(dimension: str = "category", measure: str = "revenue",
+                           start: Optional[str] = None, end: Optional[str] = None,
+                           limit: int = 20):
+    try:
+        return analytics.by_dimension(cc.DB_PATH, dimension, measure, start, end, limit)
+    except analytics.UnknownDimension as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/analytics/options")
+def analytics_options():
+    """What the interface may offer: dimensions, measures and granularities."""
+    return {"dimensions": analytics.DIMENSIONS,
+            "measures": {k: v[1] for k, v in analytics.MEASURES.items()},
+            "grains": sorted(analytics.GRAINS)}
 
 
 def warm_up():
