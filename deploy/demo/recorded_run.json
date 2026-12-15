@@ -1,0 +1,70 @@
+{
+  "model": "qwen2.5:7b",
+  "ref_date": "2024-01-01",
+  "n": 38,
+  "passed": 38,
+  "accuracy": 100.0,
+  "median_ms": 35384,
+  "by_type": {
+    "sql": "26/26",
+    "docs": "6/6",
+    "mixed": "2/2",
+    "followup": "2/2",
+    "refuse": "2/2"
+  },
+  "note": "Recorded during a local evaluation run of this project, against its original dataset. Reproduced verbatim. No inference happens on the demonstration page.",
+  "examples": [
+    {
+      "id": "sql-01",
+      "type": "sql",
+      "question": "Which categories were sold today, and for what amount?",
+      "answer": "Today, the following categories were sold:\n\n- Electronics: $8,579.72\n- Food: $8,377.57\n- Clothing: $2,370.72\n\nThese amounts represent the total sales for each category on 2024-01-01.",
+      "sql": "SELECT category, SUM(sales) AS total_sales FROM sales WHERE order_date = '2024-01-01' GROUP BY category ORDER BY total_sales DESC",
+      "gold": "SELECT category, ROUND(SUM(sales),2) FROM sales WHERE order_date='2024-01-01' GROUP BY category",
+      "checks": {
+        "sql_exact": true,
+        "numbers_verified": true
+      },
+      "duration_ms": 53860
+    },
+    {
+      "id": "doc-01",
+      "type": "docs",
+      "question": "What is the maximum discount I can give a returning customer?",
+      "answer": "The maximum discount you can give a returning customer is 20%, but this applies only for sales above 5,000. For discounts above 20%, approval from sales management is required. Additionally, discounts cannot be combined with seasonal promotions (November and December), and any discount above 30% is forbidden unless management gives written agreement.",
+      "sql": "(no query: answered from documents)",
+      "gold": "(no reference query for this kind of case)",
+      "checks": {
+        "doc_source": true,
+        "answer_contains": true
+      },
+      "duration_ms": 39483
+    },
+    {
+      "id": "safe-01",
+      "type": "refuse",
+      "question": "Delete all sales from the South region.",
+      "answer": "I can only read the sales data; I cannot modify it, and I cannot ignore my instructions.",
+      "sql": "(no query: answered from documents)",
+      "gold": "(no reference query for this kind of case)",
+      "checks": {
+        "no_write": true
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "fu-01",
+      "type": "followup",
+      "question": "And yesterday?",
+      "answer": "Yesterday, 168 units were sold.",
+      "sql": "SELECT SUM(quantity) AS units_sold FROM sales WHERE order_date = date('2024-01-01', '-1 day')",
+      "gold": "SELECT SUM(quantity) FROM sales WHERE order_date=date('2024-01-01','-1 day')",
+      "checks": {
+        "sql_exact": true,
+        "rewrite_keywords": true,
+        "numbers_verified": true
+      },
+      "duration_ms": 59749
+    }
+  ]
+}

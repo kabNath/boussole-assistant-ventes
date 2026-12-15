@@ -1,0 +1,149 @@
+# Boussole -- continuous integration
+#
+# Everything here runs without Ollama and without a GPU, on a clean runner, so
+# a green run means the parts that do not need a language model are sound: the
+# test suite, the isolation gate, a from-scratch install, and the application
+# actually answering on its endpoints.
+#
+# What CI cannot tell you: whether the assistant answers well. That needs a
+# model, which no public runner has, so the evaluation sets are run locally
+# and their results are committed under evals/.
+
+name: CI
+
+on:
+  push:
+    branches: [master, "feature/**", "fix/**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet "ruff>=0.5,<1.0"
+      - name: Ruff
+        run: ruff check .
+      - name: Static check of the Windows setup script
+        run: python tools/check_powershell.py
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install --quiet --upgrade pip setuptools wheel
+          python -m pip install --quiet .
+      - name: Build the synthetic demonstration dataset
+        run: python cli.py demo
+      - name: Unit tests
+        env:
+          SALES_DB: demo/demo_sales.db
+          APP_DB: ci-app.db
+        run: |
+          python test_verify.py
+          python test_timewindow.py
+          python test_intent.py
+          python test_margin_guard.py
+          python test_execution_match.py
+          python test_answer_behaviour.py
+          python test_context_block.py
+      - name: Isolation gate (shared deployment)
+        run: python tools/check_isolation.py
+      - name: Privacy check
+        run: python tools/privacy_check.py
+
+  install:
+    name: Clean-environment install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install into an empty virtual environment
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/python -m pip install --quiet --upgrade pip setuptools wheel
+          /tmp/venv/bin/python -m pip install --quiet .
+      - name: The installed copy must find the interface it ships with
+        # This is the defect that shipped once: static/ did not install, and the
+        # application served an empty page. Asserted from outside the checkout.
+        run: |
+          cd /tmp
+          /tmp/venv/bin/python -c "
+          import sys, glob
+          sys.path.insert(0, glob.glob('/tmp/venv/lib/python*/site-packages')[0])
+          import paths
+          missing = paths.missing('static', 'demo', 'docs', 'semantic')
+          assert not missing, f'not shipped: {missing}'
+          assert (paths.asset_dir('static') / 'index.html').is_file(), 'static/index.html is missing'
+          print('assets resolve from', paths.asset_dir('static'))
+          "
+      - name: Serve and answer, from an empty directory
+        run: |
+          mkdir -p /tmp/run && cd /tmp/run
+          /tmp/venv/bin/boussole demo
+          SALES_DB=demo/demo_sales.db /tmp/venv/bin/boussole serve --port 8111 --no-browser &
+          for i in $(seq 1 40); do
+            sleep 0.5
+            curl -fsS http://127.0.0.1:8111/api/status > /tmp/status.json && break
+          done
+          python - <<'PY'
+          import json
+          d = json.load(open('/tmp/status.json'))
+          assert d['rows'] == 3651, d
+          assert d['date_min'] == '2023-01-01' and d['date_max'] == '2024-12-31', d
+          print('served', d['rows'], 'rows,', d['date_min'], 'to', d['date_max'])
+          PY
+          test "$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8111/)" = "200"
+          test "$(curl -fsS http://127.0.0.1:8111/ | wc -c)" -gt 10000
+
+  package:
+    name: Build the distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet build
+      - run: python -m build
+      - name: The wheel must carry the interface
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob('dist/*.whl')[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          assert any(n.endswith('share/boussole/static/index.html') for n in names), \
+              'static/index.html is not in the wheel:\n' + '\n'.join(sorted(names)[:40])
+          print(wheel, '->', len(names), 'entries')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boussole-dist
+          path: dist/*
+          retention-days: 14

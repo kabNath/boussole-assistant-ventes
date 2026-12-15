@@ -219,7 +219,80 @@ kbd{font:11.5px var(--mono);border:1px solid var(--line);border-bottom-width:2px
 }
 @media (max-width:520px){.hero{padding:38px 0 96px}.ask .send span{display:none}.btn .lbl{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.spark path{stroke-dashoffset:0}.spark circle{opacity:1}}
+
+/* ---- dashboard and data views (added 2026-12-15) ---------------------- */
+.viewbtn{display:inline-flex;align-items:center;gap:6px}
+/* The sidebar lists conversations; the analytical views do not need it, and on a
+   wide screen it was taking 272px of the dashboard. The toggle still opens it. */
+body[data-view="dash"]:not(.side-open),body[data-view="data"]:not(.side-open){padding-left:0}
+body[data-view="dash"]:not(.side-open) aside.side,
+body[data-view="data"]:not(.side-open) aside.side{transform:translateX(-102%)}
+.grid.g2{align-items:start}
+.kdelta .pill{white-space:nowrap}
+.viewbtn[aria-current="true"]{background:var(--soft);color:var(--text);font-weight:600}
+#dash,#data{display:none}
+body[data-view="dash"] #home,body[data-view="dash"] #chat{display:none}
+body[data-view="dash"] #dash{display:block}
+body[data-view="data"] #home,body[data-view="data"] #chat{display:none}
+body[data-view="data"] #data{display:block}
+body[data-view="dash"] .composer,body[data-view="data"] .composer{display:none}
+.dwrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+.dhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 18px}
+.dhead h1{font-family:var(--display);font-size:1.6rem;margin:0;color:var(--text)}
+.dhead .sub{color:var(--muted);font-size:.86rem;margin:2px 0 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center}
+.ctrls label{font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:5px}
+.ctrls select,.ctrls input[type=date]{font:inherit;font-size:.82rem;padding:6px 8px;border:1px solid var(--line);
+  border-radius:9px;background:var(--card);color:var(--text)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.card2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.card2 h3{margin:0 0 2px;font-size:.84rem;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card2 .cap{font-size:.76rem;color:var(--muted);margin:0 0 10px}
+.kfig{font-family:var(--display);font-size:1.75rem;color:var(--text);line-height:1.1;margin:2px 0 4px}
+.kdelta{font-size:.78rem;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.kdelta .pill{padding:1px 7px;border-radius:999px;font-weight:600}
+.pill.up{background:rgba(18,165,140,.14);color:var(--lagoon-d)}
+.pill.down{background:rgba(185,58,38,.12);color:var(--danger)}
+.lc{width:100%;height:210px;display:block;overflow:visible}
+.lc .area{fill:var(--lagoon);opacity:.12}
+.lc .ln{fill:none;stroke:var(--lagoon);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lc .dot{fill:var(--lagoon)}
+.lc .ax{stroke:var(--line);stroke-width:1}
+.lc text{font-size:10px;fill:var(--muted);font-family:var(--sans)}
+.lc .hit:hover~.dot,.lc .hit:focus~.dot{r:4.5}
+.dn{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dn svg{flex:0 0 auto}
+.lg{list-style:none;margin:0;padding:0;font-size:.82rem;display:grid;gap:5px;min-width:150px}
+.lg li{display:flex;align-items:center;gap:7px}
+.lg i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.lg b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.dstat{display:flex;gap:18px;flex-wrap:wrap;font-size:.84rem;color:var(--muted)}
+.dstat b{color:var(--text);font-variant-numeric:tabular-nums}
+.dslist{display:grid;gap:10px}
+.dsrow{display:flex;gap:12px;align-items:center;padding:11px 13px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
+.dsrow:hover{border-color:var(--lagoon)}
+.dsrow[aria-current="true"]{border-color:var(--lagoon);background:var(--soft)}
+.dsrow .nm{font-weight:600}
+.dsrow .meta{font-size:.78rem;color:var(--muted)}
+.tag{font-size:.7rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.syn{background:rgba(245,185,58,.16);border-color:transparent;color:#8a6410}
+.tag.act{background:var(--lagoon);border-color:transparent;color:#fff}
+.scroll{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:12px}
+.scroll table{border-collapse:collapse;width:100%;font-size:.8rem}
+.scroll th{position:sticky;top:0;background:var(--soft);text-align:left;padding:7px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.scroll td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.scroll td.num{text-align:right;font-variant-numeric:tabular-nums}
+.sqlpeek{font-family:var(--mono);font-size:.72rem;color:var(--muted);white-space:pre-wrap;
+  word-break:break-word;margin:10px 0 0;padding-top:9px;border-top:1px dashed var(--line)}
+.empty{color:var(--muted);font-size:.86rem;padding:14px 0}
+@media (max-width:640px){.ctrls{margin-left:0;width:100%}.dwrap{padding:16px 14px 70px}}
+
 </style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -266,6 +339,9 @@ kbd{font:11.5px var(--mono);border:1px solid var(--line);border-bottom-width:2px
     <svg><use href="#i-logo"/></svg>
     <span><b>Boussole</b><small>Sales assistant, 100% local</small></span>
   </button>
+  <button class="btn viewbtn" data-view="home" aria-current="true" type="button">Home</button>
+  <button class="btn viewbtn" data-view="dash" aria-current="false" type="button">Dashboard</button>
+  <button class="btn viewbtn" data-view="data" aria-current="false" type="button">Data</button>
   <span class="spacer"></span>
   <button class="btn" id="new-btn"><svg><use href="#i-plus"/></svg><span class="lbl">New conversation</span></button>
   <button class="btn icon" id="theme-btn" aria-label="Switch theme"><svg><use href="#i-moon" id="theme-ic"/></svg></button>
@@ -301,6 +377,51 @@ kbd{font:11.5px var(--mono);border:1px solid var(--line);border-bottom-width:2px
 </div></section>
 
 <section id="chat" aria-live="polite" aria-label="Conversation"></section>
+
+<section id="dash"><div class="dwrap">
+  <div class="dhead">
+    <div>
+      <h1>Business dashboard</h1>
+      <p class="sub" id="dash-sub">Every figure is computed by the database, not by the model.</p>
+    </div>
+    <div class="ctrls">
+      <label>Measure <select id="d-measure"></select></label>
+      <label>Granularity <select id="d-grain"></select></label>
+      <label>Breakdown <select id="d-dim"></select></label>
+      <label>From <input type="date" id="d-start"></label>
+      <label>To <input type="date" id="d-end"></label>
+      <button class="btn" id="d-reset" type="button">Reset</button>
+    </div>
+  </div>
+  <div class="grid g4" id="d-kpis"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card2" id="d-trend"></div>
+    <div class="card2" id="d-break"></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card2" id="d-top"></div>
+    <div class="card2" id="d-policy"></div>
+  </div>
+</div></section>
+
+<section id="data"><div class="dwrap">
+  <div class="dhead">
+    <div>
+      <h1>Data</h1>
+      <p class="sub">Choose the dataset the assistant and the dashboard work from, and inspect it before you ask.</p>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card2">
+      <h3>Datasets</h3>
+      <p class="cap">The active dataset determines every number in the application.</p>
+      <div class="dslist" id="ds-list"></div>
+    </div>
+    <div class="card2" id="ds-quality"></div>
+  </div>
+  <div class="card2" style="margin-top:14px" id="ds-schema"></div>
+  <div class="card2" style="margin-top:14px" id="ds-preview"></div>
+</div></section>
 </main>
 
 <div class="composer"><div class="in">
@@ -348,14 +469,14 @@ async function copy(text){try{await navigator.clipboard.writeText(text)}catch(e)
 /* status */
 async function loadStatus(){
   try{status=await (await fetch('/api/status')).json()}catch(e){status={ollama:false,message:'Server unreachable'}}
-  $('#dot').className='dot '+(status.ollama?'ok':'bad');
+  const dot=$('#dot');if(dot)dot.className='dot '+(status.ollama?'ok':'bad');
   const bits=[];
   bits.push(status.ollama?`Ollama connected · ${esc(status.model)}`:esc(status.message||'Ollama unavailable'));
   if(status.rows) bits.push(`${fmt(status.rows)} sales rows`);
   if(status.date_max) bits.push(`data up to ${status.date_max}`);
   bits.push(status.rag?'documents indexed':'documents not indexed');
-  $('#st-main').innerHTML=bits[0];
-  $('#statusbar').innerHTML=`<span><i class="dot ${status.ollama?'ok':'bad'}"></i>${bits[0]}</span>`+bits.slice(1).map(b=>`<span class="sep hide-s">|</span><span class="hide-s">${b}</span>`).join('');
+  const stm=$('#st-main');if(stm)stm.innerHTML=bits[0];
+  $('#statusbar').innerHTML=`<span><i class="dot ${status.ollama?'ok':'bad'}" id="dot"></i><span id="st-main">${bits[0]}</span></span>`+bits.slice(1).map(b=>`<span class="sep hide-s">|</span><span class="hide-s">${b}</span>`).join('');
   buildQuestions();
 }
 
@@ -629,6 +750,185 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(d
     }catch(e){}
   }
 })();
+
+/* ===== dashboard and data views ====================================== */
+const DASH={opts:null,data:null};
+/* Chosen to stay legible on both the light and the dark background: the
+   original dark-teal entry vanished in dark mode. */
+const PAL=['#12a58c','#f5b93a','#5a9b91','#b93a26','#7bb8ae','#c98a2b','#2cc4a9','#8fa6a3'];
+
+function setView(v){
+  document.body.dataset.view=v;
+  document.querySelectorAll('.viewbtn').forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===v)));
+  if(v==='dash')loadDashboard();
+  if(v==='data')loadDatasets();
+  if(v!=='chat')window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+
+/* ---- inline SVG line chart; no external library ---- */
+function lineChart(points,label){
+  if(!points||points.length<2)return '<p class="empty">Not enough points to draw a trend.</p>';
+  const W=640,H=210,L=52,R=10,T=12,B=26;
+  const ys=points.map(p=>p.y||0),mx=Math.max(...ys),mn=Math.min(0,...ys),rg=(mx-mn)||1;
+  const x=i=>L+i*(W-L-R)/(points.length-1), y=v=>T+(1-(v-mn)/rg)*(H-T-B);
+  const d=points.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.y||0).toFixed(1)).join(' ');
+  const area=`M${x(0).toFixed(1)} ${y(mn).toFixed(1)} `+points.map((p,i)=>'L'+x(i).toFixed(1)+' '+y(p.y||0).toFixed(1)).join(' ')+` L${x(points.length-1).toFixed(1)} ${y(mn).toFixed(1)} Z`;
+  const tdec=v=>Math.abs(v)>=100||v%1===0?0:1;
+  const ticks=[mn,mn+rg/2,mx].map(v=>`<text x="${L-8}" y="${(y(v)+3).toFixed(1)}" text-anchor="end">${esc(fmt(v,tdec(v)))}</text><line class="ax" x1="${L}" y1="${y(v).toFixed(1)}" x2="${W-R}" y2="${y(v).toFixed(1)}" opacity=".45"/>`).join('');
+  const every=Math.ceil(points.length/8);
+  const xl=points.map((p,i)=>i%every?'':`<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${esc(p.x)}</text>`).join('');
+  const dots=points.map((p,i)=>`<g><circle class="hit" cx="${x(i).toFixed(1)}" cy="${y(p.y||0).toFixed(1)}" r="11" fill="transparent" tabindex="0"><title>${esc(p.x)}: ${esc(fmt(p.y||0,2))}</title></circle><circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(p.y||0).toFixed(1)}" r="${points.length>40?1.6:2.6}"/></g>`).join('');
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} over time">${ticks}<path class="area" d="${area}"/><path class="ln" d="${d}"/>${dots}${xl}</svg>`;
+}
+
+/* ---- donut for share-of-total breakdowns ---- */
+function donutChart(points,label){
+  const tot=points.reduce((a,p)=>a+(p.y||0),0);
+  if(!tot)return '<p class="empty">Nothing to show for this period.</p>';
+  const R=58,r=34,C=70;let a0=-Math.PI/2,arcs='';
+  points.forEach((p,i)=>{
+    const a1=a0+(p.y||0)/tot*2*Math.PI,big=(a1-a0)>Math.PI?1:0;
+    const P=(rad,ang)=>[C+rad*Math.cos(ang),C+rad*Math.sin(ang)];
+    const [x0,y0]=P(R,a0),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a0);
+    arcs+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 ${big} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} A${r} ${r} 0 ${big} 0 ${x3.toFixed(1)} ${y3.toFixed(1)} Z" fill="${PAL[i%PAL.length]}"><title>${esc(p.x)}: ${esc(fmt(p.y,2))} (${(100*p.y/tot).toFixed(1)}%)</title></path>`;
+    a0=a1;
+  });
+  const lg=points.map((p,i)=>`<li><i style="background:${PAL[i%PAL.length]}"></i>${esc(p.x)}<b>${(100*(p.y||0)/tot).toFixed(1)}%</b></li>`).join('');
+  return `<div class="dn"><svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="${esc(label)} share">${arcs}</svg><ul class="lg">${lg}</ul></div>`;
+}
+
+/* ---- horizontal bars, reusing the existing .chart/.bar styling ---- */
+function barsH(points){
+  if(!points||!points.length)return '<p class="empty">Nothing to show for this period.</p>';
+  const mx=Math.max(...points.map(p=>p.y||0))||1;
+  return `<div class="chart">`+points.map(p=>`<div class="bar"><span class="n" title="${esc(p.x)}">${esc(p.x)}</span><span class="t"><span class="f" data-w="${((p.y||0)/mx*100).toFixed(1)}"></span></span><span class="x">${esc(fmt(p.y||0,(p.y||0)%1?2:0))}</span></div>`).join('')+`</div>`;
+}
+
+function sqlPeek(sql){return sql?`<p class="sqlpeek" title="The query that produced this chart">${esc(sql)}</p>`:''}
+
+async function loadDashOptions(){
+  if(DASH.opts)return DASH.opts;
+  DASH.opts=await (await fetch('/api/analytics/options')).json();
+  const o=DASH.opts;
+  $('#d-measure').innerHTML=Object.entries(o.measures).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  $('#d-grain').innerHTML=o.grains.map(g=>`<option value="${esc(g)}"${g==='month'?' selected':''}>${esc(g)}</option>`).join('');
+  $('#d-dim').innerHTML=Object.entries(o.dimensions).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  return o;
+}
+
+async function loadDashboard(){
+  await loadDashOptions();
+  const q=new URLSearchParams();
+  const s=$('#d-start').value,e=$('#d-end').value;
+  if(s)q.set('start',s);if(e)q.set('end',e);
+  let ov;
+  try{ov=await (await fetch('/api/analytics/overview?'+q)).json()}
+  catch(err){$('#d-kpis').innerHTML='<p class="empty">The dashboard could not load. Is the server running?</p>';return}
+  if(ov.detail){$('#d-kpis').innerHTML=`<p class="empty">${esc(ov.detail)}</p>`;return}
+  DASH.data=ov;
+  const h=ov.headline,w=h.window,cw=h.comparison_window;
+  const how=h.comparison_kind==='second_half_vs_first'
+    ? 'compared with the first half of the data'
+    : 'compared with the preceding period of equal length';
+  $('#dash-sub').textContent=`Dataset ${ov.dataset} · ${w.start} to ${w.end} · ${how} (${cw.start} to ${cw.end}). Every figure is computed by the database, not by the model.`;
+
+  $('#d-kpis').innerHTML=h.kpis.map(k=>{
+    const d=k.change_pct;
+    const pill=d==null?'<span class="pill">no comparison</span>'
+      :`<span class="pill ${d>=0?'up':'down'}">${d>=0?'+':''}${fmt(d,1)} %</span>`;
+    return `<div class="card2"><h3>${esc(k.label)}</h3><p class="kfig">${esc(fmt(k.value??0,(k.value??0)%1?2:0))}</p><p class="kdelta">${pill}<span>${esc(how)}</span></p></div>`;
+  }).join('');
+
+  const meas=$('#d-measure').value||'revenue',grain=$('#d-grain').value||'month',dim=$('#d-dim').value||'category';
+  const q2=new URLSearchParams(q);q2.set('measure',meas);q2.set('grain',grain);
+  const q3=new URLSearchParams(q);q3.set('measure',meas);q3.set('dimension',dim);
+  const [ser,brk]=await Promise.all([
+    (await fetch('/api/analytics/series?'+q2)).json(),
+    (await fetch('/api/analytics/by-dimension?'+q3)).json()]);
+
+  $('#d-trend').innerHTML=`<h3>${esc(ser.label)} over time</h3><p class="cap">By ${esc(grain)}. Hover a point for its exact value.</p>${lineChart(ser.points,ser.label)}${sqlPeek(ser.sql)}`;
+  $('#d-break').innerHTML=`<h3>${esc(brk.label)} by ${esc(brk.dimension_label.toLowerCase())}</h3><p class="cap">Share of the total over the selected period.</p>${donutChart(brk.points,brk.label)}${sqlPeek(brk.sql)}`;
+  $('#d-top').innerHTML=`<h3>Top products</h3><p class="cap">By revenue over the selected period.</p>${barsH(ov.top_products.points)}${sqlPeek(ov.top_products.sql)}`;
+
+  const p=ov.policy,seg=Object.entries(p.by_segment||{});
+  $('#d-policy').innerHTML=`<h3>Discount policy compliance</h3>`
+    +`<p class="cap">Ceilings from the sales documents: ${fmt(p.caps.New*100,0)} % for new customers, ${fmt(p.caps.Returning*100,0)} % for returning ones.</p>`
+    +`<p class="kfig">${esc(fmt(p.total,0))}<small style="font-size:.5em;color:var(--muted)"> of ${esc(fmt(p.of_rows,0))} sales</small></p>`
+    +`<p class="kdelta"><span class="pill ${p.share_pct>2?'down':'up'}">${fmt(p.share_pct,2)} %</span><span>of sales exceeded their ceiling</span></p>`
+    +(seg.length?`<div class="dstat" style="margin-top:10px">${seg.map(([k,v])=>`<span>${esc(k)}: <b>${esc(fmt(v,0))}</b></span>`).join('')}</div>`:'')
+    +sqlPeek(p.sql);
+
+  document.querySelectorAll('#dash .chart').forEach(animateBars);
+}
+
+/* ---- data view ---- */
+async function loadDatasets(){
+  let d;
+  try{d=await (await fetch('/api/datasets')).json()}
+  catch(e){$('#ds-list').innerHTML='<p class="empty">Could not reach the server.</p>';return}
+  $('#ds-list').innerHTML=d.datasets.map(x=>`<button class="dsrow" data-id="${esc(x.id)}" aria-current="${x.is_active}">
+      <span style="flex:1">
+        <span class="nm">${esc(x.name)}</span>
+        <span class="meta"> · ${esc(fmt(x.rows,0))} rows · ${esc(x.date_min||'?')} to ${esc(x.date_max||'?')} · ${esc(fmt(x.size_bytes/1024,0))} KB</span>
+      </span>
+      ${x.synthetic?'<span class="tag syn">synthetic</span>':''}
+      ${x.is_active?'<span class="tag act">active</span>':''}
+    </button>`).join('');
+  await Promise.all([loadSchema(),loadPreview(),loadQuality()]);
+}
+
+$('#ds-list').addEventListener('click',async e=>{
+  const b=e.target.closest('.dsrow');if(!b)return;
+  const r=await fetch('/api/dataset',{method:'POST',headers:{'Content-Type':'application/json'},
+                                      body:JSON.stringify({id:b.dataset.id})});
+  if(!r.ok){toast('That dataset could not be selected');return}
+  toast('Active dataset: '+b.dataset.id);
+  DASH.data=null;
+  await loadDatasets();loadStatus();loadKpis();
+});
+
+async function loadSchema(){
+  try{
+    const s=await (await fetch('/api/schema')).json();
+    $('#ds-schema').innerHTML=`<h3>Schema</h3><p class="cap">Table <code>${esc(s.table)}</code> · ${esc(fmt(s.rows,0))} rows · ${s.columns.length} columns.</p>`
+      +`<div class="scroll"><table><thead><tr><th>Column</th><th>Type</th><th>Distinct values</th><th>Nulls</th></tr></thead><tbody>`
+      +s.columns.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.type||'—')}</td><td class="num">${esc(fmt(c.distinct,0))}</td><td class="num">${esc(fmt(c.nulls,0))}</td></tr>`).join('')
+      +`</tbody></table></div>`;
+  }catch(e){$('#ds-schema').innerHTML='<h3>Schema</h3><p class="empty">Unavailable.</p>'}
+}
+
+async function loadPreview(){
+  try{
+    const p=await (await fetch('/api/preview?limit=25')).json();
+    $('#ds-preview').innerHTML=`<h3>Preview</h3><p class="cap">First ${p.rows.length} of ${esc(fmt(p.total,0))} rows, oldest first.</p>`
+      +`<div class="scroll"><table><thead><tr>${p.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`
+      +p.rows.map(r=>`<tr>${r.map(v=>typeof v==='number'?`<td class="num">${esc(fmt(v,v%1?2:0))}</td>`:`<td>${esc(v??'')}</td>`).join('')}</tr>`).join('')
+      +`</tbody></table></div>`;
+  }catch(e){$('#ds-preview').innerHTML='<h3>Preview</h3><p class="empty">Unavailable.</p>'}
+}
+
+async function loadQuality(){
+  try{
+    const q=await (await fetch('/api/quality')).json();
+    const nulls=Object.entries(q.columns_with_nulls||{});
+    $('#ds-quality').innerHTML=`<h3>Data quality</h3><p class="cap">Checked when the dataset is selected.</p>`
+      +`<div class="dstat">`
+      +`<span>Rows <b>${esc(fmt(q.rows,0))}</b></span>`
+      +`<span>Distinct days <b>${esc(fmt(q.distinct_days,0))}</b></span>`
+      +`<span>Duplicate rows <b>${esc(fmt(q.duplicate_rows,0))}</b></span>`
+      +`<span>Period <b>${esc(q.date_min||'?')} → ${esc(q.date_max||'?')}</b></span>`
+      +`</div>`
+      +(nulls.length?`<div class="dstat" style="margin-top:10px">${nulls.map(([k,v])=>`<span>${esc(k)}: <b>${esc(fmt(v,0))}</b> null</span>`).join('')}</div>`
+                    :`<p class="cap" style="margin-top:10px">No missing values in any column.</p>`);
+  }catch(e){$('#ds-quality').innerHTML='<h3>Data quality</h3><p class="empty">Unavailable.</p>'}
+}
+
+['#d-measure','#d-grain','#d-dim','#d-start','#d-end'].forEach(sel=>{
+  const el=$(sel);if(el)el.addEventListener('change',loadDashboard);
+});
+$('#d-reset').addEventListener('click',()=>{$('#d-start').value='';$('#d-end').value='';loadDashboard()});
+document.querySelectorAll('.viewbtn').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+
 </script>
 </body>
 </html>

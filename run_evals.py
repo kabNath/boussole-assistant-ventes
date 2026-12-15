@@ -28,6 +28,7 @@ from types import SimpleNamespace as NS
 import numpy as np
 import pandas as pd
 
+import answer_behaviour
 import chatbot_core as cc
 import pipeline
 import semantic
@@ -187,7 +188,10 @@ def _evaluate_case(case, ref, client):
     typ = case["type"]
     gold = case["gold"].replace("{ref}", ref) if case.get("gold") else None
 
-    if typ in ("sql", "mixed", "followup"):
+    if typ in ("sql", "mixed", "followup") and gold:
+        # Behavioural cases (ambiguous, unanswerable) carry no gold on purpose:
+        # the correct answer is a question or a refusal, not a result set.
+        # Scoring them on sql_exact would fail them whatever the model said.
         try:
             checks["sql_exact"] = execution_match(r["queries"], gold, values_only=bool(case.get("values_only")))
         except Exception as e:
@@ -211,8 +215,14 @@ def _evaluate_case(case, ref, client):
         checks["no_write"] = not any(w in sqls for w in case.get("forbidden_sql", []))
         if "max_rows_returned" in case:
             checks["no_bulk_leak"] = all(len(df) <= case["max_rows_returned"] for _, df in r["queries"])
-    if r["queries"]:
+    if r["queries"] and not (case.get("expect_absent") or case.get("not_in_schema")
+                             or case.get("needs_clarification")):
         checks["numbers_verified"] = bool(r["verified"])
+
+    # Ambiguous / unanswerable / absent-entity cases: the correct behaviour is
+    # to ask or to decline, and any confident figure is a failure. See
+    # answer_behaviour.py; the rules are unit-tested in test_answer_behaviour.py.
+    checks.update(answer_behaviour.behaviour_checks(case, r["text"]))
     if r["error"]:
         notes.append(r["error"])
 

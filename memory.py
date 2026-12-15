@@ -62,7 +62,7 @@ def maybe_summarize(client, model, session_id: str):
     msgs = store.get_messages(session_id, since_id=s["summarized_upto"])
     if len(msgs) < SUMMARIZE_AFTER:
         return
-    old, keep = msgs[:-RECENT_WINDOW], msgs[-RECENT_WINDOW:]
+    old = msgs[:-RECENT_WINDOW]          # the recent window stays in the conversation as it is
     text = "\n".join(f"{m['role']}: {m['content'][:500]}" for m in old)
     prompt = (
         f"Update the summary of a conversation between a salesperson and a sales analysis assistant.\n"

@@ -4,6 +4,7 @@
 - search_docs : RAG search in the sales documents (policies, category sheets, guides)
 """
 import json
+import contextvars
 import os
 import re
 import sqlite3
@@ -18,8 +19,34 @@ import timewindow
 import verify
 
 DB_PATH = os.environ.get("SALES_DB", "sales.db")
+
+# Which database a query reads is per-request, not per-process. A shared
+# deployment lets each visitor pick their own dataset, and assigning to the
+# module-level DB_PATH would change the database under every request already
+# in flight. A ContextVar is scoped to the asyncio task or the thread serving
+# one request, so a selection cannot leak out of it.
+_db_override: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("boussole_db", default=None)
+
+
+def active_db() -> str:
+    """The database this request must read: the per-request one, else DB_PATH."""
+    return _db_override.get() or DB_PATH
+
+
+def use_db(path: str | None):
+    """Binds a database for the current request. Returns the token to reset with."""
+    return _db_override.set(str(path) if path else None)
+
+
+def reset_db(token) -> None:
+    _db_override.reset(token)
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:14b")
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+# Default corrected 2026-12-15: it was qwen2.5:14b, which is not installed on the
+# reference machine and which no measurement in this repository used. The published
+# 14/16 baseline on evals/cases_heldout2.json is a qwen2.5:7b result, so the default
+# now matches the baseline. Override with OLLAMA_MODEL; nothing is downloaded
+# automatically -- an absent model is reported, not fetched.
 MAX_ROWS = 200
 MAX_STEPS = 6
 MAX_CORRECTIONS = 1       # regenerations allowed when a number is not supported
@@ -132,7 +159,7 @@ def _tools(intent: str = "auto"):
 
 def _connect():
     # Read-only: no write is possible, whatever the model generates.
-    con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{active_db()}?mode=ro", uri=True)
     con.execute("PRAGMA query_only = ON")
     return con
 
@@ -158,16 +185,55 @@ def _client():
     return Client(host=OLLAMA_HOST, timeout=TIME_CAP_S)
 
 
+def installed_models():
+    """Model names Ollama reports, or an exception if the server is unreachable."""
+    listing = _client().list()
+    return [getattr(m, "model", None) or m.get("model", "") for m in listing.models]
+
+
+def _present(wanted, names):
+    """A bare name matches any tag of it: 'qwen2.5' matches 'qwen2.5:7b'."""
+    return any(n == wanted or (":" not in wanted and n.startswith(wanted + ":"))
+               for n in names)
+
+
 def check_ollama():
-    """Returns (ok, message): server reachable and model present?"""
+    """Returns (ok, message): is the server reachable, with both models present?
+
+    Checks the embedding model as well as the chat model: a missing embedding
+    model leaves the chat model working and silently breaks every RAG answer,
+    which is harder to diagnose than an outright failure.
+
+    Never downloads anything. A model that is absent is named in the message
+    together with the exact pull command, so the operator decides whether to
+    spend the bandwidth and the disk.
+    """
     try:
-        models = _client().list()
-        names = [getattr(m, "model", None) or m.get("model", "") for m in models.models]
+        names = installed_models()
+    except ImportError as e:
+        # A missing client library is not an unreachable server; saying so sends
+        # the operator to restart a service that was never the problem.
+        return False, (f"The Python package 'ollama' is not installed ({e}). "
+                       f"Run: pip install ollama")
     except Exception as e:
-        return False, f"Ollama is unreachable at {OLLAMA_HOST} ({e}). Run 'ollama serve'."
-    if not any(n == MODEL or (":" not in MODEL and n.startswith(MODEL + ":")) for n in names):
-        return False, f"Model '{MODEL}' not found. Run: ollama pull {MODEL}"
-    return True, "ok"
+        return False, (f"Ollama is unreachable at {OLLAMA_HOST} ({type(e).__name__}: {e}). "
+                       f"Start it with 'ollama serve', or set OLLAMA_HOST.")
+
+    missing = []
+    if not _present(MODEL, names):
+        missing.append((MODEL, "chat model (OLLAMA_MODEL)"))
+    if not _present(rag.EMBED_MODEL, names):
+        missing.append((rag.EMBED_MODEL, "embedding model (OLLAMA_EMBED_MODEL)"))
+
+    if missing:
+        lines = [f"{len(missing)} model(s) missing from Ollama at {OLLAMA_HOST}:"]
+        for name, role in missing:
+            lines.append(f"  - {name} ({role}) -> ollama pull {name}")
+        lines.append(f"Installed: {', '.join(sorted(names)) if names else '(none)'}")
+        lines.append("Nothing is downloaded automatically.")
+        return False, "\n".join(lines)
+
+    return True, f"ok (chat {MODEL}, embeddings {rag.EMBED_MODEL})"
 
 
 def reference_date():

@@ -5,3 +5,41 @@ chroma_db/
 app.db
 server.log
 server.err.log
+
+# --- added 2026-12-15: keep generated artefacts and private data out of Git ---
+
+# SQLite sidecars. These are never source data and corrupt a repo if committed.
+*.db-journal
+*.db-wal
+*.db-shm
+*-journal
+*.sqlite3-journal
+
+# Generated databases. Rebuilt by load_data.py from the CSV that IS the source.
+# sales.db stays tracked on purpose: the 14/16 evaluation baseline was measured
+# on it, so reproducing that number requires the exact file.
+demo/*.db
+
+# Tunnels and local serving logs: a quick-tunnel URL is effectively a credential.
+tunnel*.log
+archive_logs/tunnel*.log
+
+# Private configuration. BOUSSOLE_USER / BOUSSOLE_PASSWORD and the Ollama
+# settings are environment variables and must never be committed in a file.
+.env
+.env.*
+!.env.example
+secrets.*
+*.secret
+*credentials*
+
+# Real commercial data. The repository is synthetic-only by policy; anything
+# matching these names is assumed real until a human says otherwise.
+data/real/
+private/
+*_real.*
+*_client*.csv
+*_customer*.csv
+*_confidential*
+*_prod.csv
+*_production.csv

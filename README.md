@@ -1,7 +1,19 @@
-# Boussole — 100% local sales assistant
+# Boussole — local-first AI business intelligence copilot
 
-Local sales chatbot (Ollama + SQLite + RAG + FastAPI) with the building blocks of a real product:
-conversation memory and a conversation list, a semantic layer, number verification, traces and a test set.
+Ask a sales database questions in plain language, and see the query behind every figure.
+Ollama, SQLite, RAG and FastAPI, with the parts that make it a product rather than a demo:
+conversation memory and a conversation list, a semantic layer, numerical verification of every
+answer, traces, a business dashboard, a data explorer and an evaluation set.
+
+Everything runs on your own machine. Nothing it reads leaves it.
+
+**Start here:** [docs/QUICKSTART.md](docs/QUICKSTART.md) ·
+[architecture](docs/ARCHITECTURE.md) · [HTTP API](docs/API.md) ·
+[what this release does not do](docs/KNOWN_LIMITATIONS.md) ·
+[release notes](docs/RELEASE_NOTES_v0.1.0.md) ·
+[data and privacy](docs/DATA_AND_PRIVACY.md) ·
+[evaluation protocol](docs/EVAL_PROTOCOL.md) ·
+[Windows](docs/RUNNING_ON_WINDOWS.md)
 
 ```
 question → session (memory) → rewrite into a standalone question → Ollama agent
@@ -33,17 +45,45 @@ question → session (memory) → rewrite into a standalone question → Ollama 
 ## Installation
 
 ```bash
-ollama pull qwen2.5:7b           # chat model (default in code is qwen2.5:14b; override with OLLAMA_MODEL)
-ollama pull nomic-embed-text     # embeddings (RAG + query examples)
-pip install -r requirements.txt
-python load_data.py sales_data.csv   # your Kaggle dataset (provided in the folder)
-# or, for demo data that runs up to today:
-python generate_sample_data.py
-python ingest_docs.py            # builds the ChromaDB index from docs/ (rerun if you edit docs/ or change the embedding model)
-python server.py                 # http://localhost:8000
+python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install .                                  # add ".[rag]" for document questions
+boussole demo                                  # synthetic dataset: CSV and database
+boussole serve                                 # http://127.0.0.1:8000
 ```
 
-On Windows PowerShell set `$env:PYTHONUTF8="1"` and `$env:OLLAMA_MODEL="qwen2.5:7b"` first.
+On Windows, one script does the whole thing — prerequisites, virtual environment,
+dependencies, dataset, tests, Ollama, the application, and waiting until it answers:
+
+```powershell
+.\deploy\windows\Start-Boussole.ps1
+```
+
+The dashboard and the data explorer work with no model at all. Questions need
+[Ollama](https://ollama.com/download) and two models, which nothing here downloads for you:
+
+```bash
+ollama pull qwen2.5:7b           # writes the queries and the answers (default)
+ollama pull nomic-embed-text     # embeddings for retrieval over docs/
+python ingest_docs.py            # builds the index; rerun after editing docs/
+```
+
+Your own data instead of the synthetic set:
+
+```bash
+python load_data.py path/to/sales.csv --db my_sales.db
+SALES_DB=my_sales.db boussole serve
+```
+
+### The command line
+
+| Command | Does |
+|---|---|
+| `boussole serve` | start the application (`--port`, `--mode`, `--database`) |
+| `boussole demo` | build the synthetic dataset, CSV and database |
+| `boussole check` | report what this environment can and cannot do |
+| `boussole isolation` | the shared-deployment isolation gate |
+| `boussole evals --cases ...` | run an evaluation set |
+| `boussole version` | version and resolved configuration |
 
 ## The dataset
 
@@ -150,20 +190,35 @@ if the script reports an overlap.
 
 ## Security
 
-Sales database opened read-only (`mode=ro` + `query_only`), a single SELECT/WITH statement,
-200 rows max returned to the model. Separate application database (`app.db`). Nothing leaves the machine.
+The sales database is opened read-only (`mode=ro` + `PRAGMA query_only`), a single SELECT/WITH
+statement, 200 rows at most returned to the model. That is a property of the connection rather
+than a check on the generated text, which is why it holds for queries nobody anticipated.
+The application database (`app.db`) is separate, so the sales data is never written to.
+Nothing leaves the machine.
+
+`BOUSSOLE_MODE=shared` separates visitors from one another with a signed owner cookie, scoping
+the conversations each can list, read, rename, delete and rate, and the dataset each reads.
+`python tools/check_isolation.py` is the gate that proves it. **It is not authentication**:
+no accounts, no passwords, no authorisation levels, and an owner is a browser rather than a
+person. It is what a public demonstration of synthetic data needs, and it is not a protection
+for confidential data. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Still to do for a multi-user deployment
 
-Authentication and a scope filter enforced by the server inside the query (not in the prompt); GPU queue
-and timeouts; caching of recurring results; recommendation agent; scheduled refresh of data and index; Docker packaging.
+Real authentication with accounts, and a scope filter enforced by the server inside the query
+rather than in the prompt; a GPU queue and timeouts; a recommendation agent; scheduled refresh
+of the data and the index.
 
 ## Config
 
-`SALES_DB` (`sales.db`), `APP_DB` (`app.db`), `OLLAMA_MODEL` (`qwen2.5:14b`), `OLLAMA_EMBED_MODEL`
+See [`.env.example`](.env.example) for the full list with what each one does.
+
+`SALES_DB` (`sales.db`), `APP_DB` (`app.db`), `OLLAMA_MODEL` (`qwen2.5:7b`), `OLLAMA_EMBED_MODEL`
 (`nomic-embed-text`), `OLLAMA_HOST` (`http://localhost:11434`), `DOCS_DIR` (`docs`), `CHROMA_DIR` (`chroma_db`), `RAG_COLLECTION` (`docs`),
 `SEMANTIC_DIR` (`semantic`), `PORT` (`8000`), `QUESTION_TIMEOUT_S` (`240`), `NO_BROWSER` (set to `1` to not open a browser at start).
-`BOUSSOLE_PASSWORD` / `BOUSSOLE_USER` (HTTP Basic auth, user defaults to `tester`; see "Sharing a test link"), `OLLAMA_KEEP_ALIVE` (`30m`, how long Ollama keeps the chat and embedding models loaded).
+`BOUSSOLE_PASSWORD` / `BOUSSOLE_USER` (HTTP Basic auth, user defaults to `tester`; see "Sharing a test link"), `OLLAMA_KEEP_ALIVE` (`30m`, how long Ollama keeps the chat and embedding models loaded),
+`BOUSSOLE_MODE` (`local`, or `shared` for a deployment several people reach), `BOUSSOLE_SECRET` (required in shared mode; without it owner cookies are signed with a key regenerated at every restart),
+`BOUSSOLE_SHARE` (where `static/`, `demo/` and `docs/` live, when they are not next to the modules).
 
 ## Phase 4 notes
 

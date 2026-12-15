@@ -47,7 +47,7 @@ def question(cid):
 for cid, exp in EXPECTED.items():
     got = timewindow.resolve(question(cid), REF)
     check(f"resolve {cid}", [s for _, s in got] == [s for _, s in exp]
-          and all(e[0].lower() in g[0].lower() for g, e in zip(got, exp)), f"got {got}")
+          and all(e[0].lower() in g[0].lower() for g, e in zip(got, exp, strict=False)), f"got {got}")
     check(f"detect {cid}", timewindow.detect(question(cid)))
 
 for cid in NO_PERIOD:
@@ -96,6 +96,20 @@ df, _ = cc.run_query(f"SELECT strftime('%Y-%m',order_date) AS m, COUNT(*) FROM s
 gold_df, _ = cc.run_query(CASES["sql-15"]["gold"].replace("{ref}", REF)) if False else (df, None)
 months = {r[0] for r in df.itertuples(index=False)}
 check("exec sql-15 months", months <= {"2024-01", "2023-11"}, str(months))
+
+# --- qualified period phrasings (regression, 2026-12-15) ------------------
+# "last full calendar month" is ordinary business English. The patterns
+# required last/previous to be adjacent to month, so these resolved to nothing
+# and the question reached the model with no time window at all.
+for _q, _expect in [
+    ("revenue for the last full calendar month", "last_month"),
+    ("revenue for the previous complete month", "last_month"),
+    ("sales this calendar year", "this_year"),
+    ("revenue in the last whole week", "last_week"),
+    ("revenue last month", "last_month"),
+]:
+    check(f"qualified period resolves: {_q}", bool(timewindow.resolve(_q, REF)))
+check("a bare noun still resolves to nothing", not timewindow.resolve("revenue by month", REF))
 
 print(f"{len(failures)} failure(s)" if failures else "test_timewindow: all OK")
 sys.exit(1 if failures else 0)

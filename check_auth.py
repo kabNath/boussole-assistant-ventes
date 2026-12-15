@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 import chatbot_core as cc  # noqa: E402
 import memory  # noqa: E402
 import server  # noqa: E402
-import store  # noqa: E402
 
 fails = []
 
@@ -61,7 +60,7 @@ def hit(c, method, path, **kw):
 ROUTES = [("GET", "/"), ("GET", "/api/sessions"), ("GET", "/api/status"), ("GET", "/api/kpis"), ("POST", "/api/chat")]
 
 # a) password set
-server.configure_auth(user="tester", password="s3cret")
+server.configure_auth(user="tester", password="s3cret")  # privacy-check: allow -- test fixture, not a real credential
 c = TestClient(server.app)
 for m, p in ROUTES:
     r = hit(c, m, p)

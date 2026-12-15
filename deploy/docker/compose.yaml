@@ -1,0 +1,43 @@
+# Boussole with Ollama alongside it.
+#
+#   docker compose -f deploy/docker/compose.yaml up
+#
+# The models are not downloaded by this file. Once the stack is up, fetch them
+# once into the named volume -- several gigabytes, so it is a deliberate step:
+#
+#   docker compose -f deploy/docker/compose.yaml exec ollama ollama pull qwen2.5:7b
+#   docker compose -f deploy/docker/compose.yaml exec ollama ollama pull nomic-embed-text
+#
+# Not built or run in the environment this release was prepared in: no
+# container runtime was available there.
+
+name: boussole
+
+services:
+  boussole:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: boussole:0.1.0
+    ports:
+      - "127.0.0.1:8000:8000"     # this machine only; see deploy/ONLINE_DEMO.md to expose it
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      BOUSSOLE_MODE: local
+      APP_DB: /data/app.db
+    volumes:
+      - boussole-data:/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    # No port published: only Boussole needs to reach it.
+    restart: unless-stopped
+
+volumes:
+  boussole-data:
+  ollama-models:

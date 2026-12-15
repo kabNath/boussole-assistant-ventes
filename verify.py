@@ -12,9 +12,14 @@ SMALL_INT_LIMIT = 31          # "top 10", "3 products", days of the month
 YEAR_RANGE = (1990, 2100)
 
 _DATE = re.compile(r"\b\d{4}-\d{2}(?:-\d{2})?\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b|\b\d{1,2}:\d{2}\b")
+# The group separator must include the comma. Without it "1,204,330.50" -- the
+# commonest English format -- matched nothing, extract_claims returned [], and
+# verify.check() then reported ok=True with checked=0: a fabricated figure
+# passed numerical verification in silence. parse_number already handled the
+# comma and returns both readings where the grouping is ambiguous.
 _NUM = re.compile(
     r"(?<![\w.,])"
-    r"(\d{1,3}(?:[   ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
+    r"(\d{1,3}(?:[,   ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
     r"(?:\s*(billions?|bn|millions?|thousands?|k|M)\b)?(?![\w.,]*\d)", re.I)
 _MULT = {"k": 1e3, "thousand": 1e3, "thousands": 1e3, "m": 1e6, "million": 1e6, "millions": 1e6,
          "bn": 1e9, "billion": 1e9, "billions": 1e9}
@@ -29,8 +34,12 @@ def parse_number(raw: str):
     if "," in s:
         head, tail = s.rsplit(",", 1)
         vals = [float(head.replace(",", "") + "." + tail)]
-        if len(tail) == 3 and "," not in head:
-            vals.append(float(head + tail))
+        if len(tail) == 3:
+            # "45,000" -> also 45000; "1,204,330" -> also 1204330. The grouped
+            # reading used to be offered only for a single comma, so a
+            # multi-grouped English figure such as 1,204,330 yielded 1204.33
+            # alone and a correct answer was reported as unsupported.
+            vals.append(float(head.replace(",", "") + tail))
         return vals
     return [float(s)]
 

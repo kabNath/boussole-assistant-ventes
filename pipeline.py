@@ -77,7 +77,10 @@ def _mtime(path) -> int:
 
 def cache_key(question: str) -> str:
     """Any change to the question, model, reference date, data, semantic layer or documents gives a new key."""
-    parts = [normalize_question(question), cc.MODEL, cc.reference_date()[0], str(_mtime(cc.DB_PATH)),
+    # The dataset is part of the key: the same question against two datasets has
+    # two different answers, and in shared mode they belong to two visitors.
+    db = cc.active_db()
+    parts = [normalize_question(question), cc.MODEL, cc.reference_date()[0], db, str(_mtime(db)),
              str(_mtime(semantic.SEM_DIR / "metrics.json")), str(_mtime(semantic.SEM_DIR / "examples.json"))]
     docs = Path(rag.DOCS_DIR)
     parts += [f"{f.name}:{_mtime(f)}" for f in sorted(docs.rglob("*")) if f.is_file()] if docs.exists() else []
@@ -107,7 +110,7 @@ def public_payload(r: dict, question: str = None) -> dict:
 
 
 def respond(question: str, session_id: str = None, client=None, on_event=None, persist: bool = True,
-            no_cache: bool = False, lock=None):
+            no_cache: bool = False, lock=None, owner=None):
     """Returns a dict: text, queries, sources, verified, unsupported, standalone, intent, trace_id, session_id,
     duration_ms, cached. Progress events go through on_event.
 
@@ -123,7 +126,7 @@ def respond(question: str, session_id: str = None, client=None, on_event=None, p
         if on_event:
             on_event(ev)
 
-    session_id = store.ensure_session(session_id) if persist else (session_id or "ephemeral")
+    session_id = store.ensure_session(session_id, owner=owner) if persist else (session_id or "ephemeral")
     error, refused = None, should_refuse(question)
     key, hit, held = None, None, False
 
@@ -185,7 +188,7 @@ def respond(question: str, session_id: str = None, client=None, on_event=None, p
             if result["text"]:
                 store.add_message(session_id, "assistant", result["text"], meta=public_payload(out, question))
             store.save_trace({
-                "id": out["trace_id"], "session_id": session_id, "created": t0, "question": question,
+                "id": out["trace_id"], "session_id": session_id, "owner": owner, "created": t0, "question": question,
                 "standalone": standalone, "intent": out["intent"], "answer": result["text"], "steps": steps,
                 "n_sql": len(result["queries"]), "n_docs": len(result["sources"]), "verified": int(result["verified"]),
                 "unsupported": result["unsupported"], "duration_ms": duration_ms, "error": error, "model": cc.MODEL,
