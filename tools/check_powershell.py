@@ -35,6 +35,10 @@ READONLY = {
     "home", "pwd", "host", "pid", "psversiontable",
     "shellid", "executioncontext", "consolefilename", "psculture", "psuiculture",
 }
+# A parameter cannot be named after an automatic variable either: PowerShell
+# cannot bind -Host, and the error says nothing about the script. Checked
+# separately from assignment, because a param block is not an assignment.
+RESERVED_PARAMS = READONLY | {"true", "false", "null", "args", "input", "matches", "error"}
 # Automatic and preference variables that are always defined, so reading them
 # without an assignment in the file is correct.
 PREDEFINED = {
@@ -188,7 +192,11 @@ def check(path: Path) -> list[str]:
                             f"(Set-StrictMode makes this an error)")
 
     # --- declared but unused parameters
-    pm = re.search(r"param\s*\((.*?)\n\)", raw, re.S | re.I)
+    # Both shapes: a multi-line param block closing on its own line, and a
+    # single-line one. Matching only the first silently skipped every
+    # single-line param(...) -- including a planted -Host in a control test.
+    pm = (re.search(r"param\s*\((.*?)\n\)", raw, re.S | re.I)
+          or re.search(r"param\s*\(([^\n]*)\)", raw, re.I))
     if pm:
         # $true, $false and $null appear inside [Parameter(Mandatory = $true)]
         # and are not parameter names.
@@ -196,6 +204,9 @@ def check(path: Path) -> list[str]:
                     } - {"true", "false", "null"}
         body = names[pm.end():]
         for name in sorted(declared):
+            if name in RESERVED_PARAMS:
+                problems.append(f"{path}: parameter -{name} is named after PowerShell's "
+                                f"automatic ${name}, which cannot be bound")
             if not re.search(rf"\${name}\b", body, re.I):
                 problems.append(f"{path}: parameter -{name} is declared but never used")
 

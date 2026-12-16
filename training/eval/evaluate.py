@@ -272,9 +272,28 @@ def load_items(data_dir: Path, split: str) -> list[dict]:
                       "kind": r["kind"], "family": r["family"], "schema": r["schema"],
                       "db": str(data_dir / "_schemas" / f"{r['schema']}.db"),
                       "gold_sql": r.get("sql") or "",
-                      "gold_rows": (r.get("result") or {}).get("rows"),
+                      "gold_rows": _complete_rows(r.get("result")),
+                      "gold_n_rows": (r.get("result") or {}).get("n_rows"),
                       "difficulty": r.get("difficulty", "simple")})
     return items
+
+
+def _complete_rows(result: dict | None):
+    """The stored gold rows, or None when they were truncated at build time.
+
+    build.py keeps the first 50 rows of a result and records how many there
+    really were. Comparing a complete answer against a truncated reference
+    scores every correct query over 50 rows as wrong: the oracle, which emits
+    the gold query itself, failed one item for exactly that reason and the
+    harness read 99.3% instead of 100%. Returning None makes the reward
+    re-execute the gold query, which is slower and correct.
+    """
+    if not result:
+        return None
+    rows, n = result.get("rows"), result.get("n_rows")
+    if rows is None or n is None:
+        return rows
+    return rows if len(rows) >= n else None
 
 
 def main() -> int:

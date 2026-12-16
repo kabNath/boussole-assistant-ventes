@@ -33,7 +33,12 @@ WRITE = re.compile(
     r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum|reindex|"
     r"truncate|grant|revoke)\b", re.I)
 SELECTISH = re.compile(r"^\s*(select|with)\b", re.I)
-NUMBER = re.compile(r"-?\d[\d,  ]*(?:\.\d+)?")
+# A group separator is a single comma, thin space or space followed by
+# exactly three digits. Allowing a run of separator characters made
+# "4339, 2063" -- two figures in a list -- parse as the single number
+# 43392063, so an answer that quoted its own rows correctly was scored as
+# hallucinating. The grouped form is tried first, then a plain number.
+NUMBER = re.compile(r"-?\d{1,3}(?:[,\u202f ]\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?")
 
 # What a query may cost. A reward function that can be made to hang is a
 # denial of service against your own training run.
@@ -186,22 +191,68 @@ def _run(con: sqlite3.Connection, sql: str, budget_s: float = TIME_BUDGET_S):
         con.set_progress_handler(None, 0)
 
 
-def _canon(rows, places: int = 2):
-    """Result sets compared the way a person would: order-insensitive at the
-    top level, numbers rounded, so 1.0 and 1.00 are the same answer."""
-    def cell(v):
+# How close two numbers have to be to count as the same answer.
+#
+# Rounding to two places and comparing for equality looked right and is not:
+# ROUND(AVG(x),2) can land exactly on a tie -- 1817.455 -- and SQLite rounds a
+# tie differently between versions. The same query on a byte-identical
+# database returned 1817.46 on SQLite 3.37 and 1817.45 on 3.4x. A gold answer
+# recorded on the machine that built the dataset would then be "wrong" on the
+# machine that trains, and the reward would teach the model that its correct
+# query is incorrect. An absolute tolerance of just over one unit in the last
+# recorded place absorbs that; a relative term covers large magnitudes.
+ATOL = 0.011
+RTOL = 1e-9
+
+
+def _close(a: float, b: float) -> bool:
+    return abs(a - b) <= max(ATOL, abs(b) * RTOL)
+
+
+def _sort_key(row) -> str:
+    """A stable order that a last-digit difference cannot change."""
+    parts = []
+    for v in row:
         if isinstance(v, bool):
-            return v
-        if isinstance(v, (int, float)):
-            if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
-                return str(v)
-            return round(float(v), places)
-        return str(v) if v is not None else None
-    return sorted([tuple(cell(c) for c in r) for r in rows], key=lambda t: json.dumps(t, default=str))
+            parts.append(f"b{v}")
+        elif isinstance(v, (int, float)):
+            parts.append("n%.3f" % round(float(v), 3) if math.isfinite(float(v)) else f"n{v}")
+        else:
+            parts.append("s" + ("" if v is None else str(v)))
+    return json.dumps(parts)
 
 
-def result_matches(got, gold, places: int = 2) -> bool:
-    return _canon(got, places) == _canon(gold, places)
+def result_matches(got, gold, atol: float = ATOL) -> bool:
+    """Two result sets hold the same answer.
+
+    Order-insensitive at the top level, because the question rarely fixes a
+    row order; cell by cell within a row, because the column order does carry
+    meaning; and numbers compared with a tolerance rather than by equality,
+    for the reason above.
+    """
+    if len(got) != len(gold):
+        return False
+    a = sorted(got, key=_sort_key)
+    b = sorted(gold, key=_sort_key)
+    for ra, rb in zip(a, b):
+        if len(ra) != len(rb):
+            return False
+        for x, y in zip(ra, rb):
+            if isinstance(x, bool) or isinstance(y, bool):
+                if bool(x) != bool(y):
+                    return False
+            elif isinstance(x, (int, float)) and isinstance(y, (int, float)):
+                fx, fy = float(x), float(y)
+                if math.isnan(fx) or math.isnan(fy):
+                    if math.isnan(fx) != math.isnan(fy):
+                        return False
+                elif abs(fx - fy) > max(atol, abs(fy) * RTOL):
+                    return False
+            elif (x is None) != (y is None):
+                return False
+            elif str(x) != str(y):
+                return False
+    return True
 
 
 # ------------------------------------------------------------------ rewards

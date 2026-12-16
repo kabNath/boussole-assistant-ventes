@@ -64,7 +64,13 @@ def load_prompts(data_dir: Path, schemas_dir: Path, split: str = "train") -> lis
             "schema": r["schema"],
             "db": str(schemas_dir / f"{r['schema']}.db"),
             "gold_sql": r.get("sql") or "",
-            "gold_rows": (r.get("result") or {}).get("rows"),
+            # None when the stored rows were truncated, so the reward
+            # re-executes rather than comparing against a partial reference.
+            "gold_rows": (lambda res: (res or {}).get("rows")
+                          if (res or {}).get("rows") is not None
+                          and (res or {}).get("n_rows") is not None
+                          and len((res or {}).get("rows")) >= (res or {}).get("n_rows")
+                          else None)(r.get("result")),
             "family": r["family"],
         })
     return out

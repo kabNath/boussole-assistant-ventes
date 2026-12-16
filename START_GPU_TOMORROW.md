@@ -10,22 +10,36 @@ the server address, your user, and whatever the university imposes.
 
 ## 1. Fill these in
 
+Two shells are involved and they do not share variables: PowerShell on your
+machine, bash on the server. So the values are set twice, once in each.
+
+**In PowerShell, on Windows:**
+
+```powershell
+$GpuHost = ''            # e.g. gpu-server.example.edu
+$GpuUser = ''            # your account there
+$GpuDir  = '~/boussole'  # where it will live on the server
+```
+
+**In bash, once you are on the server (§3):**
+
 ```bash
-export GPU_HOST=            # e.g. gpu-server.example.edu
-export GPU_USER=            # your account there
-export GPU_DIR=~/boussole   # where it will live on the server
+export GPU_DIR=~/boussole
 ```
 
 If the lab uses a jump host, put it in `~/.ssh/config` once and use the alias
-as `GPU_HOST`.
+as the host.
 
 ---
 
 ## 2. Send the package (from Windows PowerShell)
 
+The parameter is `-ServerHost`, not `-Host`: `$Host` is a reserved automatic
+variable in PowerShell and a parameter of that name cannot be bound.
+
 ```powershell
 cd C:\Users\<you>\Desktop\boussole-assistant-ventes
-.\deploy\windows\Send-ToGpu.ps1 -Host $env:GPU_HOST -User $env:GPU_USER -Dest "~/boussole"
+.\deploy\windows\Send-ToGpu.ps1 -ServerHost $GpuHost -User $GpuUser -Dest $GpuDir
 ```
 
 It builds the archive, prints its SHA256, copies it, and verifies the hash on
@@ -39,7 +53,7 @@ tar -cvzf boussole-gpu.tar.gz training gpu deploy demo docs cli.py paths.py `
     analytics.py rag.py semantic.py memory.py verify.py timewindow.py `
     answer_behaviour.py load_data.py ingest_docs.py run_evals.py pyproject.toml
 Get-FileHash .\boussole-gpu.tar.gz -Algorithm SHA256
-scp .\boussole-gpu.tar.gz "${env:GPU_USER}@${env:GPU_HOST}:~/"
+scp .\boussole-gpu.tar.gz "${GpuUser}@${GpuHost}:~/"
 ```
 
 ---
@@ -47,7 +61,8 @@ scp .\boussole-gpu.tar.gz "${env:GPU_USER}@${env:GPU_HOST}:~/"
 ## 3. On the server
 
 ```bash
-ssh $GPU_USER@$GPU_HOST
+# from Windows:  ssh $GpuUser@$GpuHost
+export GPU_DIR=~/boussole
 mkdir -p $GPU_DIR && tar -xzf ~/boussole-gpu.tar.gz -C $GPU_DIR && cd $GPU_DIR
 sha256sum ~/boussole-gpu.tar.gz        # compare with what Windows printed
 
@@ -154,7 +169,7 @@ Download on Windows, where it can, and carry the weights across:
 pip install -U "huggingface_hub[cli]"
 hf download Qwen/Qwen2.5-1.5B-Instruct --local-dir .\qwen2.5-1.5b
 tar -czf qwen.tar.gz qwen2.5-1.5b
-scp .\qwen.tar.gz "${env:GPU_USER}@${env:GPU_HOST}:~/"
+scp .\qwen.tar.gz "${GpuUser}@${GpuHost}:~/"
 ```
 
 ```bash
@@ -177,9 +192,11 @@ are megabytes; checkpoints are gigabytes and stay on the server unless you
 pass `--with-checkpoints`.
 
 ```powershell
-scp "${env:GPU_USER}@${env:GPU_HOST}:~/boussole/boussole-gpu-results-*.tar.gz" .
-Get-FileHash .\boussole-gpu-results-*.tar.gz -Algorithm SHA256
-.\deploy\windows\Integrate-GpuResults.ps1 -Archive .\boussole-gpu-results-*.tar.gz
+scp "${GpuUser}@${GpuHost}:~/boussole/boussole-gpu-results-*.tar.gz" .
+# A wildcard can match more than one archive; name the newest explicitly.
+$latest = Get-ChildItem .\boussole-gpu-results-*.tar.gz | Sort-Object LastWriteTime | Select-Object -Last 1
+Get-FileHash $latest -Algorithm SHA256
+.\deploy\windows\Integrate-GpuResults.ps1 -Archive $latest
 ```
 
 The integration script verifies the hash, refuses to overwrite anything that

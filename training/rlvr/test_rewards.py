@@ -167,6 +167,42 @@ def main() -> int:
           R.reward_numeric_fidelity("Total revenue was 735.75.", rows)
           .components["numeric_fidelity"] == 1.0)
 
+    # ------------------------------------------- portability of a gold answer
+    # ROUND(AVG(x),2) can land on an exact tie -- 1817.455 -- and SQLite
+    # resolves a tie differently between versions: the same query on a
+    # byte-identical database gave 1817.46 on 3.37 and 1817.45 on 3.4x. A
+    # reward that compares by equality would tell a model its correct query is
+    # wrong, on the server but not on the machine that built the data.
+    check("a last-digit rounding tie still counts as the same answer",
+          R.result_matches([["2023-01-31", 1817.46]], [["2023-01-31", 1817.45]]))
+    check("a real difference does not",
+          not R.result_matches([["2023-01-31", 1817.46]], [["2023-01-31", 1850.00]]))
+    check("tolerance does not hide a missing row",
+          not R.result_matches([[1.0]], [[1.0], [2.0]]))
+    check("nor a different column count",
+          not R.result_matches([[1.0, 2.0]], [[1.0]]))
+    check("nor a different label",
+          not R.result_matches([["North", 1.0]], [["South", 1.0]]))
+    check("row order does not matter",
+          R.result_matches([["b", 2.0], ["a", 1.0]], [["a", 1.0], ["b", 2.0]]))
+    check("a large magnitude is compared relatively",
+          R.result_matches([[8884780.77]], [[8884780.78]]))
+
+    # ------------------------------------------- figures in prose, not in SQL
+    # A comma followed by a space is a list, not a thousands separator.
+    # Reading "4339, 2063" as 43392063 scored an answer that quoted its own
+    # rows correctly as hallucinating.
+    check("two figures in a list parse as two",
+          R.numbers_in("Returning 4339, New 2063") == [4339.0, 2063.0],
+          f"{R.numbers_in('Returning 4339, New 2063')}")
+    check("a grouped thousand still parses as one",
+          R.numbers_in("1,204,330.50") == [1204330.50])
+    check("a space-grouped thousand too", R.numbers_in("1 234 567") == [1234567.0])
+    check("an answer quoting its rows as a list is not hallucinating",
+          R.reward_numeric_fidelity("Returning 4339, New 2063",
+                                    [["Returning", 4339], ["New", 2063]])
+          .components["numeric_fidelity"] == 1.0)
+
     # ---------------------------------------------------------------- format
     spec = {"required": ["intent", "sql"], "types": {"intent": "string", "sql": "string"},
             "closed": True}

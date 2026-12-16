@@ -115,7 +115,11 @@ def check_and_pack(instances, db_path: Path, schema: str, split: str,
             if not rows and not inst.allow_empty:
                 problems.append(f"{schema}/{inst.family}: returned no rows :: {inst.sql[:140]}")
                 continue
-            rec["result"] = {"columns": cols, "rows": rows[:50], "n_rows": len(rows),
+            # 200 is run_sql's own ceiling, so a result at or under it is
+            # stored whole and can be compared without re-executing. Above it
+            # the rows are a sample and `n_rows` says so, which is what lets a
+            # consumer know not to compare against them.
+            rec["result"] = {"columns": cols, "rows": rows[:200], "n_rows": len(rows),
                              "fingerprint": fingerprint(rows)}
             packed.append(rec)
     finally:
@@ -242,6 +246,11 @@ def main() -> int:
     manifest = {
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "seed": args.seed,
+        # Recorded because a gold answer can depend on it: ROUND on a tie is
+        # resolved differently between SQLite versions, so a dataset built
+        # here and audited elsewhere can disagree in the last digit.
+        "sqlite_version": sqlite3.sqlite_version,
+        "python_version": sys.version.split()[0],
         "per_family": args.per_family,
         "source_dataset": {"path": str(SOURCE_DB.relative_to(ROOT)), "sha256": sha256_file(SOURCE_DB)},
         "schemas": {n: {"role": S.VARIANTS[n].split_role, "sha256": sha256_file(dbs[n])}

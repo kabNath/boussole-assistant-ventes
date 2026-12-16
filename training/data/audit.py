@@ -29,6 +29,9 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from build import fingerprint, norm_sql, run_sql   # noqa: E402
 
+sys.path.insert(0, str(ROOT / "training" / "rlvr"))
+import rewards as RW                                # noqa: E402
+
 # A structural feature is something that changes what the query has to do, not
 # how it is spelled. These are what "varied SQL" has to mean to be worth
 # claiming.
@@ -168,7 +171,7 @@ def main() -> int:
     if args.recheck_sql:
         print("\nExecution recheck (every gold query, against its own schema)")
         work = d / "_schemas"
-        checked = drifted = errored = 0
+        checked = drifted = errored = rounding = 0
         for split, recs in splits.items():
             by_schema: dict[str, list[dict]] = {}
             for r in recs:
@@ -189,13 +192,28 @@ def main() -> int:
                             errored += 1
                             failures.append(f"{split}/{r['family']}/{schema}: {e}")
                             continue
-                        if r.get("result") and fingerprint(rows) != r["result"]["fingerprint"]:
-                            drifted += 1
-                            failures.append(f"{split}/{r['family']}/{schema}: result differs from "
-                                            "what was recorded at build time")
+                        # Compared with the same notion of equality the reward
+                        # uses. An exact fingerprint check reported four items
+                        # as drifted whose only difference was the last digit
+                        # of a ROUND(AVG(...),2) tie, which SQLite resolves
+                        # differently between versions. That is a fact about
+                        # SQLite, not about the dataset.
+                        if r.get("result"):
+                            stored = r["result"]["rows"]
+                            whole = len(stored) >= r["result"]["n_rows"]
+                            if whole and not RW.result_matches(rows, stored):
+                                drifted += 1
+                                failures.append(
+                                    f"{split}/{r['family']}/{schema}: result differs from what was "
+                                    "recorded at build time")
+                            elif whole and fingerprint(rows) != r["result"]["fingerprint"]:
+                                rounding += 1
                 finally:
                     con.close()
         print(f"  {checked} queries re-executed, {errored} errored, {drifted} drifted")
+        if rounding:
+            print(f"  {rounding} differ only in the last recorded digit (a SQLite rounding tie, "
+                  f"absorbed by the comparison tolerance of {RW.ATOL})")
 
     print()
     if failures:
