@@ -2,6 +2,14 @@
 set -uo pipefail
 GPU_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$GPU_DIR/.." && pwd)"
+# Exported, because the Python heredocs in bootstrap.sh read it from the
+# environment. Without the export, one of them fell back to "." and wrote the
+# model lock relative to the current directory, and the other raised
+# KeyError: 'ROOT' and skipped the weight download entirely -- which the 16
+# December bootstrap log shows, followed by "the weights are not local yet".
+# The run continued and the first training fetched the weights itself, so the
+# failure cost time rather than correctness, and nothing reported it.
+export ROOT GPU_DIR
 VENV="${BOUSSOLE_VENV:-$ROOT/.venv-gpu}"
 PY="$VENV/bin/python"
 RUNS="${BOUSSOLE_RUNS:-$ROOT/runs}"

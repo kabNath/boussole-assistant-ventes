@@ -43,7 +43,10 @@ say "Model revision"
 import json, os, sys
 from pathlib import Path
 model_id = sys.argv[1]
-lock = Path(os.environ.get("ROOT", ".")) / "gpu" / "models.lock.json"
+# Not os.environ.get(..., "."): a missing ROOT wrote the lock relative to the
+# current directory, where the next step could not find it. Failing loudly is
+# the point.
+lock = Path(os.environ["ROOT"]) / "gpu" / "models.lock.json"
 try:
     from huggingface_hub import HfApi
     info = HfApi().model_info(model_id)
@@ -66,7 +69,10 @@ else:
 PY
 
 say "Weights"
-"$PY" - "$MODEL_ID" <<'PY'
+# A failure here used to be invisible: the step printed a traceback and the
+# script carried on, so the weights were fetched by the first training run
+# instead -- during the run, counted against its time.
+"$PY" - "$MODEL_ID" <<'PY' || say "  WARNING: the weight download step failed; the first training run will fetch them, and its timing will include that"
 import json, os, sys
 from pathlib import Path
 model_id = sys.argv[1]

@@ -205,6 +205,54 @@ def achieved_sensitivity(b: int, c: int) -> dict:
 
 # --------------------------------------------------------------- scoring
 
+# Which definitions a report was written with. A report produced before the
+# metrics were separated scored "stated no figure" and "stated a false figure"
+# identically, so a number from one side of this boundary is not comparable
+# with a number from the other without saying so. Stamped into every report.
+METRICS_VERSION = "2026-12-16-separated"
+
+
+def archive_existing(out_dir: Path, name: str, overwrite: bool = False
+                     ) -> list[tuple[Path, Path]]:
+    """Moves an existing report aside instead of overwriting it.
+
+    Re-running the evaluation for a system wrote straight over the previous
+    report. With the metric definitions changed, that would have destroyed the
+    record of what was measured in December and replaced it with numbers
+    computed under different definitions -- silently, since the file name is
+    the same.
+
+    The canonical name still holds the newest report, so `--compare` and every
+    script keep working. The previous one is renamed with the time it was
+    written, which comes from the report itself where it is recorded and from
+    the file's own timestamp otherwise.
+    """
+    moved: list[tuple[Path, Path]] = []
+    if overwrite:
+        return moved
+    for suffix in (".json", ".generations.jsonl"):
+        current = out_dir / f"{name}{suffix}"
+        if not current.is_file():
+            continue
+        stamp = None
+        if suffix == ".json":
+            try:
+                stamp = json.loads(current.read_text(encoding="utf-8")).get("written_at")
+            except Exception:
+                stamp = None
+        if not stamp:
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(current.stat().st_mtime))
+        safe = stamp.replace(":", "").replace("-", "")
+        target = out_dir / f"{name}.archived-{safe}{suffix}"
+        n = 2
+        while target.exists():
+            target = out_dir / f"{name}.archived-{safe}-{n}{suffix}"
+            n += 1
+        current.rename(target)
+        moved.append((current, target))
+    return moved
+
+
 def score_one(item: dict, generation: str) -> dict:
     """Everything measurable about one answer, decided by execution."""
     kind = item["kind"]
@@ -482,6 +530,11 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "runs" / "eval"))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"))
+    ap.add_argument("--overwrite", action="store_true",
+                    help="replace an existing report instead of keeping it as "
+                         "<name>.archived-<when>.json. Off by default: a re-run under "
+                         "changed metric definitions would otherwise erase what was measured "
+                         "before, with no trace.")
     args = ap.parse_args()
 
     if args.compare:
@@ -494,7 +547,17 @@ def main() -> int:
         only_b = sum(1 for i in common if pb[i] and not pa[i])
         p = mcnemar_exact(only_a, only_b)
         ra, rb = sum(pa[i] for i in common) / len(common), sum(pb[i] for i in common) / len(common)
+        va, vb = a.get("metrics_version", "pre-2026-12-16"), b.get("metrics_version",
+                                                                   "pre-2026-12-16")
         print(f"Paired comparison on {len(common)} items answered by both\n")
+        if va != vb:
+            # Not a refusal: task success is defined the same way on both sides.
+            # But a reader comparing the metric breakdowns underneath needs to
+            # know the definitions moved.
+            print(f"  NOTE: these reports were written under different metric definitions")
+            print(f"        {Path(args.compare[0]).name}: {va}")
+            print(f"        {Path(args.compare[1]).name}: {vb}")
+            print(f"        task success is comparable; the per-metric breakdowns are not.\n")
         print(f"  {a['system']:<22} {100*ra:5.1f}%")
         print(f"  {b['system']:<22} {100*rb:5.1f}%")
         print(f"  difference             {100*(rb-ra):+5.1f} points")
@@ -613,10 +676,15 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     name = args.system.replace("/", "_")
     report = {"system": args.system, "label": label, "split": args.split,
-              "n": len(items), "summary": summary, "per_item": scored}
+              "n": len(items), "metrics_version": METRICS_VERSION,
+              "written_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "summary": summary, "per_item": scored}
+    archived = archive_existing(out_dir, name, overwrite=args.overwrite)
     (out_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (out_dir / f"{name}.generations.jsonl").write_text(
         "\n".join(json.dumps(g, ensure_ascii=False) for g in generations) + "\n", encoding="utf-8")
+    for old_path, new_path in archived:
+        print(f"  kept the previous report: {old_path.name} -> {new_path.name}")
 
     print(f"\n  task success            {summary['task_success']['rate']} "
           f"CI {summary['task_success']['ci95']}")

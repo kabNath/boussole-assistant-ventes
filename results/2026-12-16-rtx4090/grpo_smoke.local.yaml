@@ -1,0 +1,57 @@
+output_dir: runs/grpo_smoke
+seed: 20261216
+vram_budget_gb: 24
+report_to: []
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: '@lock'
+  adapter_from: runs/sft_main/adapter
+  params_billion: 1.5
+  layers: 28
+  hidden: 1536
+  kv_heads: 2
+  head_dim: 128
+  vocab: 151936
+  load_in_4bit: true
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+data:
+  dir: training/datasets
+  schemas_dir: training/datasets/_schemas
+  split: train
+  limit: 32
+grpo:
+  num_generations: 4
+  max_prompt_length: 768
+  max_completion_length: 256
+  beta: 0.04
+  temperature: 0.9
+reward_weights:
+  permission: 2.0
+  schema_valid: 0.5
+  executes: 0.5
+  result_match: 3.0
+  result_match_b: 1.0
+  efficiency: 0.2
+  format_valid: 1.0
+  abstention: 2.0
+train:
+  epochs: 1
+  max_steps: 5
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  learning_rate: 1.0e-06
+  lr_scheduler_type: constant_with_warmup
+  warmup_ratio: 0.05
+  bf16: true
+  logging_steps: 1
+  save_steps: 25
+  save_total_limit: 3

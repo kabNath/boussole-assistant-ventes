@@ -1,0 +1,9 @@
+{
+  "Qwen/Qwen2.5-1.5B-Instruct": {
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "licence": "apache-2.0",
+    "resolved_at": "2026-12-16",
+    "resolved_on": "the RTX 4090 machine, by gpu/bootstrap.sh",
+    "note": "the revision the 16 December results were measured against. bootstrap.sh rewrites this file; it is committed so a reader can tell which weights produced the published numbers, and so the dry runs work on a machine that has not bootstrapped."
+  }
+}

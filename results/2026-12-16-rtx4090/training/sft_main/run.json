@@ -1,0 +1,17 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "config": "training/configs/sft_main.yaml",
+  "seed": 20261216,
+  "trainable_parameters": 36929536,
+  "vram_estimate": {
+    "weights_gb": 0.75,
+    "optimiser_gb": 0.18,
+    "activations_gb": 0.05,
+    "logits_gb": 1.87,
+    "overhead_gb": 1.5,
+    "total_gb": 4.35
+  },
+  "adapter": "runs/sft_main/adapter",
+  "finished_at": "2026-12-16T04:41:55Z"
+}

@@ -242,6 +242,7 @@ def main() -> int:
         per_device_eval_batch_size=cfg["train"].get("per_device_eval_batch_size", 1),
         gradient_accumulation_steps=cfg["train"].get("gradient_accumulation_steps", 8),
         gradient_checkpointing=cfg["train"].get("gradient_checkpointing", True),
+        gradient_checkpointing_kwargs={"use_reentrant": False},
         learning_rate=float(cfg["train"].get("learning_rate", 2e-4)),
         lr_scheduler_type=cfg["train"].get("lr_scheduler_type", "cosine"),
         warmup_ratio=cfg["train"].get("warmup_ratio", 0.03),
@@ -314,7 +315,9 @@ def main() -> int:
         device_map=cfg["model"].get("device_map", "auto"), trust_remote_code=False)
     if quant is not None:
         model = prepare_model_for_kbit_training(
-            model, use_gradient_checkpointing=cfg["train"].get("gradient_checkpointing", True))
+            model,
+            use_gradient_checkpointing=cfg["train"].get("gradient_checkpointing", True),
+            gradient_checkpointing_kwargs={"use_reentrant": False})
     model = get_peft_model(model, lcfg)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())

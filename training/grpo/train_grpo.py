@@ -107,7 +107,20 @@ def make_reward_fn(weights: dict | None = None):
             else:
                 # Declining is only worth rewarding because answering is too;
                 # otherwise the cheapest policy is to decline everything.
-                r = RW.combine(r, RW.reward_abstention(text, should_abstain=True, weights=weights))
+                obj = RW.extract_json(text) or {}
+                correct = (
+                    obj.get("intent") == kind
+                    and obj.get("sql") == ""
+                    and isinstance(obj.get("note"), str)
+                    and bool(obj["note"].strip())
+                )
+                decision = RW.Reward()
+                decision.add(
+                    "abstention", float(correct),
+                    (weights or {}).get("abstention", 2.0),
+                    "correct decision" if correct else "wrong decision",
+                )
+                r = RW.combine(r, decision)
             out.append(float(r.total))
         return out
     return reward_fn
@@ -167,10 +180,24 @@ def main() -> int:
     if not prompts:
         raise SystemExit("train_grpo: no prompt could be assembled; run training/sft/prepare.py")
 
+    # The first instance is required: without it the reward cannot be computed
+    # at all. The second is a quality check -- it catches a query that is right
+    # on one database by coincidence -- and its absence weakens the reward
+    # rather than preventing it. The GPU patch treated both as fatal, which
+    # would refuse to train on a machine where instance B could not be built,
+    # with a message that does not say the run was possible.
     missing = sorted({p["db"] for p in prompts if not Path(p["db"]).is_file()})
     if missing:
         raise SystemExit(f"train_grpo: the schema databases the reward needs are missing: "
                          f"{missing[:3]}. Run training/data/build.py")
+    missing_b = sorted({p["db_b"] for p in prompts
+                        if p.get("db_b") and not Path(p["db_b"]).is_file()})
+    if missing_b:
+        LOG.warning("the second data instance is absent (%s and %d more): a query that is "
+                    "right on one database by coincidence will not be detected, and the "
+                    "result_match_b component of the reward will not fire. Run "
+                    "training/data/build.py to build it.",
+                    missing_b[0], max(0, len(missing_b) - 1))
 
     reward_fn = make_reward_fn(cfg.get("reward_weights"))
 
@@ -208,8 +235,10 @@ def main() -> int:
         return 0
 
     from datasets import Dataset
-    from peft import LoraConfig
-    from transformers import AutoTokenizer
+    import torch
+    from peft import PeftModel, prepare_model_for_kbit_training
+    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
+    from format import SYSTEM
     from trl import GRPOConfig, GRPOTrainer
 
     model_id = cfg["model"]["id"]
@@ -222,17 +251,39 @@ def main() -> int:
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    ds = Dataset.from_list(prompts)
+    tokenizer.padding_side = "left"
+    records = []
+    for p in prompts:
+        rec = {k: v for k, v in p.items() if k != "gold_rows"}
+        rec["prompt"] = [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": p["prompt"]},
+        ]
+        records.append(rec)
+
+    lengths = [
+        len(tokenizer.apply_chat_template(
+            r["prompt"], tokenize=True,
+            add_generation_prompt=True))
+        for r in records
+    ]
+    LOG.info("maximum prompt length: %d", max(lengths))
+    assert max(lengths) <= cfg["grpo"]["max_prompt_length"], (
+        "Prompt exceeds configured token budget"
+    )
+    ds = Dataset.from_list(records)
     gcfg = GRPOConfig(
         output_dir=str(out),
         num_generations=cfg["grpo"]["num_generations"],
-        max_prompt_length=cfg["grpo"]["max_prompt_length"],
+        loss_type="grpo",
+        generation_batch_size=cfg["train"]["per_device_train_batch_size"] * cfg["train"].get("gradient_accumulation_steps", 4),
         max_completion_length=cfg["grpo"]["max_completion_length"],
         beta=cfg["grpo"].get("beta", 0.04),
         temperature=cfg["grpo"].get("temperature", 0.9),
         per_device_train_batch_size=cfg["train"]["per_device_train_batch_size"],
         gradient_accumulation_steps=cfg["train"].get("gradient_accumulation_steps", 4),
         gradient_checkpointing=cfg["train"].get("gradient_checkpointing", True),
+        gradient_checkpointing_kwargs={"use_reentrant": False},
         learning_rate=float(cfg["train"].get("learning_rate", 1e-6)),
         lr_scheduler_type=cfg["train"].get("lr_scheduler_type", "constant_with_warmup"),
         warmup_ratio=cfg["train"].get("warmup_ratio", 0.05),
@@ -245,20 +296,91 @@ def main() -> int:
         seed=cfg.get("seed", 20261216),
         report_to=cfg.get("report_to", []),
     )
-    lcfg = LoraConfig(r=cfg["lora"]["r"], lora_alpha=cfg["lora"]["alpha"],
-                      lora_dropout=cfg["lora"].get("dropout", 0.05), bias="none",
-                      task_type="CAUSAL_LM", target_modules=cfg["lora"]["target_modules"])
+    quant = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_use_double_quant=True,
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    )
+
+    base = AutoModelForCausalLM.from_pretrained(
+        model_id,
+        revision=revision,
+        quantization_config=quant,
+        dtype=torch.bfloat16,
+        device_map={"": 0},
+        trust_remote_code=False,
+    )
+
+    base = prepare_model_for_kbit_training(
+        base,
+        use_gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+    )
+
+    model = PeftModel.from_pretrained(
+        base,
+        cfg["model"]["adapter_from"],
+        is_trainable=True,
+    )
+
+    model.config.use_cache = False
+    model.print_trainable_parameters()
+
+    assert getattr(model, "is_loaded_in_4bit", False)
+    LOG.info("SFT adapter: %s", cfg["model"]["adapter_from"])
+    LOG.info("LoRA rank: %s", model.peft_config["default"].r)
 
     trainer = GRPOTrainer(
-        model=cfg["model"].get("adapter_from") or model_id,
+        model=model,
         reward_funcs=[reward_fn],
         args=gcfg,
         train_dataset=ds,
         processing_class=tokenizer,
-        peft_config=lcfg,
+        peft_config=None,
     )
-    trainer.train(resume_from_checkpoint=args.resume)
-    trainer.save_model(str(out / "adapter"))
+    model.set_adapter("default")
+
+    if gcfg.beta > 0:
+        assert "ref" in model.peft_config, (
+            "TRL did not create the expected SFT reference adapter"
+        )
+
+    trainable = {
+        n: p for n, p in model.named_parameters() if p.requires_grad
+    }
+    assert trainable, "No trainable parameters"
+    assert all(".default." in n for n in trainable)
+
+    before = {
+        n: p.detach().cpu().clone()
+        for n, p in trainable.items()
+    }
+
+    resume = args.resume
+    if resume == "auto":
+        from transformers.trainer_utils import get_last_checkpoint
+        resume = get_last_checkpoint(str(out))
+
+    result = trainer.train(resume_from_checkpoint=resume)
+
+    changed = sum(
+        not torch.equal(before[n], p.detach().cpu())
+        for n, p in trainable.items()
+    )
+    LOG.info("Updated adapter tensors: %d/%d", changed, len(before))
+    assert changed > 0, "Training did not update the adapter"
+
+    model.save_pretrained(
+        str(out / "adapter"),
+        selected_adapters=["default"],
+    )
+    tokenizer.save_pretrained(str(out / "adapter"))
+    trainer.save_state()
+
+    (out / "metrics.json").write_text(
+        json.dumps(result.metrics, indent=2, default=str)
+    )
     LOG.info("adapter written to %s", out / "adapter")
     return 0
 

@@ -29,7 +29,31 @@ been run yet. Nothing below is an estimate: each figure names the thing it was
 measured on and the machine it was measured on, and anything not yet measured
 is listed as not measured rather than projected.
 
-### Measured
+### Measured on a GPU, 16 December 2026
+
+First training on real weights. Full detail, including what the non-result for
+GRPO does and does not establish, in
+[results/2026-12-16-rtx4090](results/2026-12-16-rtx4090/README.md).
+
+| System | SQL accuracy on 122 validation items |
+|---|---:|
+| Qwen2.5-1.5B, no fine-tuning | 11.48% |
+| Qwen2.5-7B, no fine-tuning | 19.67% |
+| SFT pilot | 61.48% |
+| SFT main | 67.21% |
+| SFT + GRPO/RLVR | 67.21% |
+
+GRPO moved one item of 122. With a single discordant pair, exact McNemar has
+no power to separate the two at any effect size (p = 1.0, 95% CI [−2.3, +2.3]
+points), so this is an inconclusive comparison and not a finding of
+equivalence. Both adapters are kept.
+
+These figures were measured under the metric definitions in use before
+2026-12-16, under which numeric accuracy scored a laconic answer and an
+invented figure alike. Every report carries the definition it was written
+with.
+
+### Measured without a GPU
 
 | What | Result | Measured on |
 |---|---|---|
@@ -48,7 +72,7 @@ The last row is the one most easily misread. It tests that the training code
 does what training code must do. **It is not a result about any model this
 project will ship.**
 
-### Built, tested, and waiting on a GPU
+### Built and tested, not yet run on a GPU
 
 QLoRA supervised fine-tuning, GRPO with verifiable rewards, the agentic
 environment, the 17-step pipeline in `gpu/`, and the serving and quantisation
@@ -58,10 +82,11 @@ has the GPU has not run them yet.
 
 ### Not measured
 
-No fine-tuned model exists yet. There is no accuracy figure for a trained
-model, no latency or throughput measurement for a served model, no
-quantisation comparison, and no Kubernetes or Helm deployment that has been
-stood up and exercised. Those appear here only as scripts.
+No agentic policy and no distilled student have been trained: both pipelines
+are implemented and exercised on CPU only. There is no latency or throughput
+measurement for a served model, no quantisation comparison, and no Kubernetes
+or Helm deployment that has been stood up and exercised. Those appear here
+only as scripts.
 
 ## Licence
 
