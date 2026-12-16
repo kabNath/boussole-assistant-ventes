@@ -7,12 +7,12 @@
     "note": "the revision the 16 December results were measured against. bootstrap.sh rewrites this file; it is committed so a reader can tell which weights produced the published numbers, and so the dry runs work on a machine that has not bootstrapped."
   },
   "Qwen/Qwen2.5-7B-Instruct": {
-    "revision": null,
+    "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
     "licence": "apache-2.0",
-    "resolved_at": null,
-    "resolved_on": null,
-    "note": "NOT PINNED YET. The 1.5B revision was taken from the 16 December bootstrap log; no such log exists for the 7B, and a commit hash must not be invented. gpu/bootstrap.sh resolves and writes it on the GPU machine. Until then on_policy.py refuses to load this model, which is the intended behaviour: an unpinned teacher makes a distillation result unreproducible.",
+    "resolved_at": "2026-12-16",
+    "resolved_on": "the RTX 4090 machine, by gpu/bootstrap.sh",
     "output_width": 152064,
-    "output_width_note": "152,064 against the 1.5B's 151,936. Both are the tokenizer's 151,665-odd tokens padded for alignment, by different amounts. The difference is head padding, not vocabulary, so the KL is computed over the leading columns common to both."
+    "output_width_note": "152,064 against the 1.5B's 151,936. Both are the shared tokenizer's tokens padded for alignment, by different amounts, so the KL is computed over the leading columns common to both.",
+    "note": "Pinned from the 16 December bootstrap on the GPU machine. Evaluated in NF4, the precision the distillation holds it in: 21.31% as the base model, 88.52% after QLoRA on the same SFT data. Neither beats the 1.5B student's 90.16%."
   }
 }

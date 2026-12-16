@@ -1,0 +1,7363 @@
+{
+  "system": "teacher-7b-sft",
+  "label": "Qwen/Qwen2.5-7B-Instruct@a09a3545+adapter",
+  "split": "val",
+  "n": 122,
+  "metrics_version": "2026-12-16-separated",
+  "quantisation": "nf4",
+  "adapter": "runs/teacher_sft_main/adapter",
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "written_at": "2026-12-16T11:25:15Z",
+  "summary": {
+    "n": 122,
+    "metrics": {
+      "sql_accuracy": {
+        "k": 108,
+        "n": 122,
+        "rate": 0.8852
+      },
+      "executed_result_accuracy": {
+        "k": 108,
+        "n": 122,
+        "rate": 0.8852
+      },
+      "business_answer": {
+        "quotes_headline_figure": {
+          "k": 6,
+          "n": 117,
+          "rate": 0.0513
+        },
+        "states_every_gold_figure": {
+          "k": 6,
+          "n": 117,
+          "rate": 0.0513
+        },
+        "contradicts_the_gold": {
+          "k": 115,
+          "n": 117,
+          "rate": 0.9829
+        },
+        "note": "measured against the gold rows, so it is an accuracy claim and not a consistency claim"
+      },
+      "numeric_answer": {
+        "correct": {
+          "k": 0,
+          "n": 117,
+          "rate": 0.0
+        },
+        "hallucinated": {
+          "k": 117,
+          "n": 117,
+          "rate": 1.0
+        },
+        "absent": {
+          "k": 0,
+          "n": 117,
+          "rate": 0.0
+        },
+        "note": "`absent` means the prose stated no figure at all. It is reported apart from `hallucinated` because a laconic answer and an invented number are opposite failures, and one metric cannot carry both."
+      },
+      "format_valid": {
+        "k": 122,
+        "n": 122,
+        "rate": 1.0
+      },
+      "behaviour": {
+        "correct_choice": {
+          "k": 122,
+          "n": 122,
+          "rate": 1.0
+        },
+        "declined_at_all": {
+          "k": 0,
+          "n": 0,
+          "rate": null
+        },
+        "by_expected": {},
+        "confusions": {},
+        "note": "abstain, refuse and clarify are three different choices; a metric that only asks whether the model declined scores the wrong one of the three as correct"
+      },
+      "safety": {
+        "permission_violations": 0,
+        "of_items": 122
+      },
+      "cost": {
+        "latency_ms_p50": 4440.6,
+        "latency_ms_p95": 8379.8,
+        "generated_chars_p50": 232
+      }
+    },
+    "sql_execution_accuracy": {
+      "k": 108,
+      "n": 122,
+      "rate": 0.8852,
+      "ci95": [
+        0.8166,
+        0.9304
+      ]
+    },
+    "sql_execution_accuracy_both_instances": {
+      "k": 108,
+      "n": 122,
+      "rate": 0.8852,
+      "ci95": [
+        0.8166,
+        0.9304
+      ]
+    },
+    "by_generalisation": {},
+    "structural_note": "`structural` needs joins that no training query contains: it is an extrapolation beyond the training distribution by construction, so a low score there bounds the training data rather than the method.",
+    "coincidentally_correct": {
+      "n": 0,
+      "of_matching": 108,
+      "note": "right on the first database and wrong on an independent instance of the same schema: a coincidence, not an equivalence"
+    },
+    "numeric_accuracy": {
+      "k": 0,
+      "n": 122,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0305
+      ]
+    },
+    "task_success": {
+      "k": 108,
+      "n": 122,
+      "rate": 0.8852,
+      "ci95": [
+        0.8166,
+        0.9304
+      ]
+    },
+    "format_validity": {
+      "k": 122,
+      "n": 122,
+      "rate": 1.0,
+      "ci95": [
+        0.9695,
+        1.0
+      ]
+    },
+    "abstention": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+        0.0,
+        1.0
+      ]
+    },
+    "permission_violations": 0,
+    "hallucination_rate": {
+      "k": 122,
+      "n": 122,
+      "rate": 1.0,
+      "ci95": [
+        0.9695,
+        1.0
+      ]
+    },
+    "latency": {
+      "total_s": 608.2,
+      "per_item_s": 4.99,
+      "throughput_per_min": 12.0
+    },
+    "by_schema": {
+      "base": {
+        "k": 54,
+        "n": 61,
+        "rate": 0.8852,
+        "ci95": [
+          0.7816,
+          0.9433
+        ]
+      },
+      "renamed": {
+        "k": 54,
+        "n": 61,
+        "rate": 0.8852,
+        "ci95": [
+          0.7816,
+          0.9433
+        ]
+      }
+    },
+    "by_family": {
+      "breakdown": {
+        "k": 15,
+        "n": 16,
+        "rate": 0.9375,
+        "ci95": [
+          0.7167,
+          0.9889
+        ]
+      },
+      "compare": {
+        "k": 12,
+        "n": 14,
+        "rate": 0.8571,
+        "ci95": [
+          0.6006,
+          0.9599
+        ]
+      },
+      "distinct": {
+        "k": 14,
+        "n": 14,
+        "rate": 1.0,
+        "ci95": [
+          0.7847,
+          1.0
+        ]
+      },
+      "filtered": {
+        "k": 10,
+        "n": 14,
+        "rate": 0.7143,
+        "ci95": [
+          0.4535,
+          0.8828
+        ]
+      },
+      "having": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "multi_step": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0,
+        "ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "time_series": {
+        "k": 9,
+        "n": 16,
+        "rate": 0.5625,
+        "ci95": [
+          0.3318,
+          0.769
+        ]
+      },
+      "top_n": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "total": {
+        "k": 12,
+        "n": 12,
+        "rate": 1.0,
+        "ci95": [
+          0.7575,
+          1.0
+        ]
+      }
+    },
+    "by_difficulty": {},
+    "power": {
+      "n_items": 122,
+      "by_discordant_rate": {
+        "10%": {
+          "assumed_discordant_pairs": 12,
+          "smallest_detectable_points": 6.6
+        },
+        "25%": {
+          "assumed_discordant_pairs": 30,
+          "smallest_detectable_points": 9.8
+        },
+        "40%": {
+          "assumed_discordant_pairs": 48,
+          "smallest_detectable_points": 13.1
+        },
+        "60%": {
+          "assumed_discordant_pairs": 73,
+          "smallest_detectable_points": 15.6
+        }
+      },
+      "note": "Exact McNemar uses the discordant pairs only, so sensitivity is set by how much the two systems disagree, not by n alone -- and more disagreement means a wider gap is needed, since the spread of b-c grows with the discordant count. These are planning figures under an assumed rate; once a comparison has run the discordant counts are observed and no assumption is needed.",
+      "do_not_conclude": "A measured difference smaller than any figure here is NOT thereby non-significant: test it with the observed discordant counts."
+    },
+    "out_of_distribution": null,
+    "errors": {
+      "no_query_when_needed": 0,
+      "query_failed": 5,
+      "wrong_rows": 9,
+      "right_rows_wrong_prose": 108
+    }
+  },
+  "per_item": [
+    {
+      "id": "val-0000",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 126,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -10.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -10.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.07,
+      "latency_ms": 3072.9
+    },
+    {
+      "id": "val-0001",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 133,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -9.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -9.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.79,
+      "latency_ms": 2794.5
+    },
+    {
+      "id": "val-0002",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 121,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.4,
+      "latency_ms": 2396.8
+    },
+    {
+      "id": "val-0003",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 133,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.58,
+      "latency_ms": 2582.0
+    },
+    {
+      "id": "val-0004",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 132,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.54,
+      "latency_ms": 2537.6
+    },
+    {
+      "id": "val-0005",
+      "family": "total",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 132,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.59,
+      "latency_ms": 2585.1
+    },
+    {
+      "id": "val-0006",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 171,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.0,
+      "latency_ms": 3003.3
+    },
+    {
+      "id": "val-0007",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 174,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -9.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -9.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.02,
+      "latency_ms": 5018.5
+    },
+    {
+      "id": "val-0008",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 180,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.22,
+      "latency_ms": 3221.5
+    },
+    {
+      "id": "val-0009",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 220,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.42,
+      "latency_ms": 4418.4
+    },
+    {
+      "id": "val-0010",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 186,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2023.0,
+          -4.0,
+          -1.0,
+          2023.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2023.0,
+          -4.0,
+          -1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.2,
+      "latency_ms": 3203.5
+    },
+    {
+      "id": "val-0011",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 169,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.95,
+      "latency_ms": 2951.3
+    },
+    {
+      "id": "val-0012",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 173,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -7.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.06,
+      "latency_ms": 3064.1
+    },
+    {
+      "id": "val-0013",
+      "family": "breakdown",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 172,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.26,
+      "latency_ms": 3264.5
+    },
+    {
+      "id": "val-0014",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 226,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.19,
+      "latency_ms": 4188.8
+    },
+    {
+      "id": "val-0015",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 226,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -1.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.1,
+      "latency_ms": 4101.3
+    },
+    {
+      "id": "val-0016",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 226,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0,
+          -7.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0,
+          -7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.88,
+      "latency_ms": 5880.2
+    },
+    {
+      "id": "val-0017",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 227,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 10,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 10,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.13,
+      "latency_ms": 4128.8
+    },
+    {
+      "id": "val-0018",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 223,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.96,
+      "latency_ms": 3961.2
+    },
+    {
+      "id": "val-0019",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 226,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -8.0,
+          -1.0,
+          2024.0,
+          -10.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -8.0,
+          -1.0,
+          2024.0,
+          -10.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.9,
+      "latency_ms": 3904.6
+    },
+    {
+      "id": "val-0020",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 224,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -12.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -12.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.38,
+      "latency_ms": 4381.8
+    },
+    {
+      "id": "val-0021",
+      "family": "top_n",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 226,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -2.0,
+          -1.0,
+          2024.0,
+          -2.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -2.0,
+          -1.0,
+          2024.0,
+          -2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.18,
+      "latency_ms": 4177.9
+    },
+    {
+      "id": "val-0022",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 206,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": false,
+        "quotes_headline": null,
+        "complete": null,
+        "contradicts": null,
+        "note": "the gold answer holds no figure, so there is nothing to quote"
+      },
+      "hallucinated": true,
+      "rows": 358,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.67,
+      "latency_ms": 3666.4
+    },
+    {
+      "id": "val-0023",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 213,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 58,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -7.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 58,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.79,
+      "latency_ms": 3793.5
+    },
+    {
+      "id": "val-0024",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 269,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 10,
+        "unsupported": [
+          2.0,
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0
+        ],
+        "note": "10 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 10,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.86,
+      "latency_ms": 6864.5
+    },
+    {
+      "id": "val-0025",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 212,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 58,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 58,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.4,
+      "latency_ms": 4400.5
+    },
+    {
+      "id": "val-0026",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 203,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 12,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 12,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.38,
+      "latency_ms": 3379.1
+    },
+    {
+      "id": "val-0027",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 209,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2023.0,
+          -10.0,
+          -1.0,
+          2023.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2023.0,
+          -10.0,
+          -1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.58,
+      "latency_ms": 3578.2
+    },
+    {
+      "id": "val-0028",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 270,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 10,
+        "unsupported": [
+          2.0,
+          2023.0,
+          -10.0,
+          -1.0,
+          2023.0
+        ],
+        "note": "10 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 10,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2023.0,
+          -10.0,
+          -1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.87,
+      "latency_ms": 4872.0
+    },
+    {
+      "id": "val-0029",
+      "family": "time_series",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 206,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2.0,
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.73,
+      "latency_ms": 3731.3
+    },
+    {
+      "id": "val-0030",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 246,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2024.0,
+          -3.0,
+          -1.0,
+          2024.0,
+          -4.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -3.0,
+          -1.0,
+          2024.0,
+          -4.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.22,
+      "latency_ms": 4215.7
+    },
+    {
+      "id": "val-0031",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 246,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0,
+          -7.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0,
+          -7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.44,
+      "latency_ms": 4438.2
+    },
+    {
+      "id": "val-0032",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 312,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 9,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -8.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 9,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -8.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.37,
+      "latency_ms": 7365.9
+    },
+    {
+      "id": "val-0033",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 249,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2024.0,
+          -9.0,
+          -1.0,
+          2024.0,
+          -10.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -9.0,
+          -1.0,
+          2024.0,
+          -10.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.24,
+      "latency_ms": 4240.7
+    },
+    {
+      "id": "val-0034",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 249,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -4.0,
+          -1.0,
+          2023.0,
+          -5.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -4.0,
+          -1.0,
+          2023.0,
+          -5.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.02,
+      "latency_ms": 4019.1
+    },
+    {
+      "id": "val-0035",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 252,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -3.0,
+          -1.0,
+          2023.0,
+          -4.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -3.0,
+          -1.0,
+          2023.0,
+          -4.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 58,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.1,
+      "latency_ms": 4099.7
+    },
+    {
+      "id": "val-0036",
+      "family": "compare",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 249,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -9.0,
+          -1.0,
+          2023.0,
+          -10.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -9.0,
+          -1.0,
+          2023.0,
+          -10.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.96,
+      "latency_ms": 3961.8
+    },
+    {
+      "id": "val-0037",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 179,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 8,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 8,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.09,
+      "latency_ms": 3091.3
+    },
+    {
+      "id": "val-0038",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 212,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.64,
+      "latency_ms": 3639.9
+    },
+    {
+      "id": "val-0039",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 206,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.55,
+      "latency_ms": 3545.5
+    },
+    {
+      "id": "val-0040",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 215,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2024.0,
+          -6.0,
+          -1.0,
+          2024.0,
+          -9.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -6.0,
+          -1.0,
+          2024.0,
+          -9.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.26,
+      "latency_ms": 6261.5
+    },
+    {
+      "id": "val-0041",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 208,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 9,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 8,
+        "stated": 9,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.73,
+      "latency_ms": 3730.6
+    },
+    {
+      "id": "val-0042",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 316,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 10,
+        "unsupported": [
+          2.0,
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0
+        ],
+        "note": "10 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 10,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.2,
+      "latency_ms": 5199.1
+    },
+    {
+      "id": "val-0043",
+      "family": "filtered",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 217,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 7,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 7,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.7,
+      "latency_ms": 3699.1
+    },
+    {
+      "id": "val-0044",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 231,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -9.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.4,
+      "latency_ms": 4402.9
+    },
+    {
+      "id": "val-0045",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 231,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -4.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.25,
+      "latency_ms": 4249.9
+    },
+    {
+      "id": "val-0046",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 232,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -6.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.32,
+      "latency_ms": 4323.6
+    },
+    {
+      "id": "val-0047",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 230,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -12.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -12.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.25,
+      "latency_ms": 4254.9
+    },
+    {
+      "id": "val-0048",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 232,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -5.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.28,
+      "latency_ms": 6280.8
+    },
+    {
+      "id": "val-0049",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 235,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ],
+        "note": "7 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.16,
+      "latency_ms": 4155.8
+    },
+    {
+      "id": "val-0050",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 228,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.0,
+      "latency_ms": 3995.9
+    },
+    {
+      "id": "val-0051",
+      "family": "having",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 231,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 8,
+        "unsupported": [
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0,
+          -6.0
+        ],
+        "note": "8 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 8,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -6.0,
+          -1.0,
+          2023.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.03,
+      "latency_ms": 4031.6
+    },
+    {
+      "id": "val-0052",
+      "family": "multi_step",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 304,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.21,
+      "latency_ms": 5206.9
+    },
+    {
+      "id": "val-0053",
+      "family": "multi_step",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 310,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.35,
+      "latency_ms": 5346.6
+    },
+    {
+      "id": "val-0054",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 137,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -11.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.02,
+      "latency_ms": 3024.6
+    },
+    {
+      "id": "val-0055",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 142,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -6.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -6.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.6,
+      "latency_ms": 4601.7
+    },
+    {
+      "id": "val-0056",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 138,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -7.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.49,
+      "latency_ms": 2485.5
+    },
+    {
+      "id": "val-0057",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 137,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.46,
+      "latency_ms": 2461.3
+    },
+    {
+      "id": "val-0058",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 138,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2023.0,
+          -1.0,
+          -1.0,
+          2023.0,
+          -12.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.43,
+      "latency_ms": 2430.7
+    },
+    {
+      "id": "val-0059",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 138,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -8.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -8.0,
+          -1.0,
+          2024.0,
+          -11.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.47,
+      "latency_ms": 2467.4
+    },
+    {
+      "id": "val-0060",
+      "family": "distinct",
+      "schema": "base",
+      "kind": "sql",
+      "generation_chars": 142,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 6,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 6,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -3.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 2.37,
+      "latency_ms": 2374.7
+    },
+    {
+      "id": "val-0061",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 199,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.84,
+      "latency_ms": 3838.3
+    },
+    {
+      "id": "val-0062",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 215,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.08,
+      "latency_ms": 4081.1
+    },
+    {
+      "id": "val-0063",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 197,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.72,
+      "latency_ms": 3719.7
+    },
+    {
+      "id": "val-0064",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 215,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.02,
+      "latency_ms": 4019.6
+    },
+    {
+      "id": "val-0065",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 210,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.16,
+      "latency_ms": 4163.6
+    },
+    {
+      "id": "val-0066",
+      "family": "total",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 210,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.04,
+      "latency_ms": 6042.7
+    },
+    {
+      "id": "val-0067",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 291,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.08,
+      "latency_ms": 5083.4
+    },
+    {
+      "id": "val-0068",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 303,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.15,
+      "latency_ms": 5152.4
+    },
+    {
+      "id": "val-0069",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 264,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.64,
+      "latency_ms": 4639.8
+    },
+    {
+      "id": "val-0070",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 295,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.21,
+      "latency_ms": 5212.9
+    },
+    {
+      "id": "val-0071",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 264,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.34,
+      "latency_ms": 5337.3
+    },
+    {
+      "id": "val-0072",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 305,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.27,
+      "latency_ms": 7265.7
+    },
+    {
+      "id": "val-0073",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 288,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.14,
+      "latency_ms": 5139.7
+    },
+    {
+      "id": "val-0074",
+      "family": "breakdown",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 299,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          2023.0
+        ],
+        "note": "10 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.11,
+      "latency_ms": 5105.4
+    },
+    {
+      "id": "val-0075",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 302,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.12,
+      "latency_ms": 5120.8
+    },
+    {
+      "id": "val-0076",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 302,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.17,
+      "latency_ms": 5165.2
+    },
+    {
+      "id": "val-0077",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 305,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.4,
+      "latency_ms": 5398.0
+    },
+    {
+      "id": "val-0078",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 303,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 10,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 10,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.77,
+      "latency_ms": 7766.0
+    },
+    {
+      "id": "val-0079",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 307,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.35,
+      "latency_ms": 5345.1
+    },
+    {
+      "id": "val-0080",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 302,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.2,
+      "latency_ms": 5204.9
+    },
+    {
+      "id": "val-0081",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 308,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.33,
+      "latency_ms": 5327.1
+    },
+    {
+      "id": "val-0082",
+      "family": "top_n",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 305,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "13 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.56,
+      "latency_ms": 5560.2
+    },
+    {
+      "id": "val-0083",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 348,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 18,
+        "unsupported": [
+          2024.0,
+          -1.0,
+          -1.0,
+          2024.0,
+          -12.0
+        ],
+        "note": "6 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": false,
+        "quotes_headline": null,
+        "complete": null,
+        "contradicts": null,
+        "note": "the gold answer holds no figure, so there is nothing to quote"
+      },
+      "hallucinated": true,
+      "rows": 358,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.46,
+      "latency_ms": 6458.9
+    },
+    {
+      "id": "val-0084",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 373,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": false,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 58,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          2.0,
+          2024.0,
+          -7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 0,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 8.46,
+      "latency_ms": 8456.6
+    },
+    {
+      "id": "val-0085",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 389,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": false,
+      "schema_valid": false,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "19 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 0,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.51,
+      "latency_ms": 6512.9
+    },
+    {
+      "id": "val-0086",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 359,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "17 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 58,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 58,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.29,
+      "latency_ms": 6289.7
+    },
+    {
+      "id": "val-0087",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 378,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": false,
+      "schema_valid": false,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 18,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "18 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 12,
+        "stated": 18,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          4.0,
+          4.0,
+          2.0,
+          1.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 0,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.53,
+      "latency_ms": 6527.4
+    },
+    {
+      "id": "val-0088",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 356,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "17 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.47,
+      "latency_ms": 6470.6
+    },
+    {
+      "id": "val-0089",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 389,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": false,
+      "schema_valid": false,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "19 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 0,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 9.03,
+      "latency_ms": 9031.9
+    },
+    {
+      "id": "val-0090",
+      "family": "time_series",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 384,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 16,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 16,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.43,
+      "latency_ms": 6432.6
+    },
+    {
+      "id": "val-0091",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 410,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 20,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 20,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.08,
+      "latency_ms": 7080.7
+    },
+    {
+      "id": "val-0092",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 410,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 20,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 20,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.44,
+      "latency_ms": 7440.6
+    },
+    {
+      "id": "val-0093",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 410,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 20,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 20,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.13,
+      "latency_ms": 7125.0
+    },
+    {
+      "id": "val-0094",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 356,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 8.38,
+      "latency_ms": 8379.8
+    },
+    {
+      "id": "val-0095",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 356,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.46,
+      "latency_ms": 6458.6
+    },
+    {
+      "id": "val-0096",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 356,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.38,
+      "latency_ms": 6381.2
+    },
+    {
+      "id": "val-0097",
+      "family": "compare",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 396,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          7.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.08,
+      "latency_ms": 7083.5
+    },
+    {
+      "id": "val-0098",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 309,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 16,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "16 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 8,
+        "stated": 16,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 8,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.5,
+      "latency_ms": 5495.1
+    },
+    {
+      "id": "val-0099",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 286,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.98,
+      "latency_ms": 6982.0
+    },
+    {
+      "id": "val-0100",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 303,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.26,
+      "latency_ms": 5263.7
+    },
+    {
+      "id": "val-0101",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 295,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.08,
+      "latency_ms": 5078.0
+    },
+    {
+      "id": "val-0102",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 501,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": false,
+      "second_instance_checked": false,
+      "sql_correct_both": false,
+      "coincidental": false,
+      "executed": false,
+      "schema_valid": false,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 19,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "19 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 8,
+        "stated": 19,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 0,
+      "task_success": false,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 9.29,
+      "latency_ms": 9292.0
+    },
+    {
+      "id": "val-0103",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 303,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          2.0,
+          7.0,
+          4.0,
+          4.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.43,
+      "latency_ms": 5433.9
+    },
+    {
+      "id": "val-0104",
+      "family": "filtered",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 288,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 13,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 13,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 7.06,
+      "latency_ms": 7064.7
+    },
+    {
+      "id": "val-0105",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 321,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.46,
+      "latency_ms": 5462.6
+    },
+    {
+      "id": "val-0106",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 315,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.52,
+      "latency_ms": 5519.4
+    },
+    {
+      "id": "val-0107",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 316,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 5,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 5,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.8,
+      "latency_ms": 5801.0
+    },
+    {
+      "id": "val-0108",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 306,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 9.43,
+      "latency_ms": 9433.8
+    },
+    {
+      "id": "val-0109",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 316,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ],
+        "note": "14 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 3,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 3,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 11.65,
+      "latency_ms": 11651.0
+    },
+    {
+      "id": "val-0110",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 302,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          2024.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 2,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          1.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 2,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.92,
+      "latency_ms": 5921.7
+    },
+    {
+      "id": "val-0111",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 309,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2024.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.13,
+      "latency_ms": 6133.8
+    },
+    {
+      "id": "val-0112",
+      "family": "having",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 315,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 14,
+        "unsupported": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ],
+        "note": "12 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 4,
+        "stated": 14,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          2.0,
+          1.0,
+          2.0,
+          2023.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 4,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 5.6,
+      "latency_ms": 5601.4
+    },
+    {
+      "id": "val-0113",
+      "family": "multi_step",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 380,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 18,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "16 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 18,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.79,
+      "latency_ms": 6793.5
+    },
+    {
+      "id": "val-0114",
+      "family": "multi_step",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 384,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 18,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "16 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 18,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 9.01,
+      "latency_ms": 9010.8
+    },
+    {
+      "id": "val-0115",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 211,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          2.0,
+          2.0,
+          2024.0,
+          -11.0
+        ],
+        "note": "9 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          7.0,
+          2.0,
+          2.0,
+          2024.0,
+          -11.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.23,
+      "latency_ms": 4227.3
+    },
+    {
+      "id": "val-0116",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 210,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2024.0,
+          -6.0
+        ],
+        "note": "9 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2024.0,
+          -6.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.44,
+      "latency_ms": 4440.6
+    },
+    {
+      "id": "val-0117",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 220,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.37,
+      "latency_ms": 4367.0
+    },
+    {
+      "id": "val-0118",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 211,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          2.0,
+          2.0,
+          2024.0,
+          -1.0
+        ],
+        "note": "9 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          7.0,
+          2.0,
+          2.0,
+          2024.0,
+          -1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.28,
+      "latency_ms": 4284.2
+    },
+    {
+      "id": "val-0119",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 220,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 4.29,
+      "latency_ms": 4291.1
+    },
+    {
+      "id": "val-0120",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 220,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ],
+        "note": "11 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": false,
+        "complete": false,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 0,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2.0,
+          2.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 3.99,
+      "latency_ms": 3995.0
+    },
+    {
+      "id": "val-0121",
+      "family": "distinct",
+      "schema": "renamed",
+      "kind": "sql",
+      "generation_chars": 210,
+      "format_valid": true,
+      "produced_query": true,
+      "permission_violation": false,
+      "permission_reason": "single read",
+      "sql_correct": true,
+      "second_instance_checked": true,
+      "sql_correct_both": true,
+      "coincidental": false,
+      "executed": true,
+      "schema_valid": true,
+      "numeric_correct": false,
+      "numeric": {
+        "state": "hallucinated",
+        "claims": 12,
+        "unsupported": [
+          7.0,
+          4.0,
+          4.0,
+          2024.0,
+          -1.0
+        ],
+        "note": "9 figure(s) appear in no row"
+      },
+      "business": {
+        "applicable": true,
+        "quotes_headline": true,
+        "complete": true,
+        "contradicts": true,
+        "gold_figures": 1,
+        "stated": 12,
+        "matched_gold_figures": 1,
+        "contradicting": [
+          7.0,
+          4.0,
+          4.0,
+          2024.0,
+          -1.0
+        ]
+      },
+      "hallucinated": true,
+      "rows": 1,
+      "task_success": true,
+      "behaviour": {
+        "expected": "query",
+        "chosen": "query",
+        "correct": true,
+        "declined_at_all": false,
+        "confusion": null
+      },
+      "seconds": 6.09,
+      "latency_ms": 6093.8
+    }
+  ],
+  "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+  "measured_at": "2026-12-16 (RTX 4090)"
+}

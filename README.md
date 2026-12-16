@@ -31,8 +31,49 @@ is listed as not measured rather than projected.
 
 ### Measured on a GPU, 16 December 2026
 
-First training on real weights. Full detail, including what the non-result for
-GRPO does and does not establish, in
+Full detail, including what each figure does and does not establish, in
+[results/2026-12-16-teacher](results/2026-12-16-teacher/README.md) and
+[results/2026-12-16-rtx4090](results/2026-12-16-rtx4090/README.md).
+
+All figures below are NF4 on the 122 validation questions, under the
+separated metric definitions.
+
+| Model | SQL accuracy |
+|---|---:|
+| Qwen2.5-1.5B-Instruct, base | 11.48% |
+| Qwen2.5-7B-Instruct, base | 21.31% |
+| Qwen2.5-7B-Instruct, QLoRA (teacher) | 88.52% |
+| **Qwen2.5-1.5B-Instruct, QLoRA (student)** | **90.16%** |
+
+Agentic policies, mean return: SFT −1.27, agentic RL V1 −1.23, **agentic SFT
++2.74**, agentic SFT + RL V2 +2.80, oracle through the tools +5.30.
+
+**The 7B teacher does not beat the 1.5B student.** QLoRA took it from 21.31%
+to 88.52%, so the task was learnable for it — and it is still 1.64 points
+behind. On 122 items with 24 discordant pairs the two are not separable
+(95% CI [−9.5, +6.2] points), so the student is not shown to be better
+either; what is shown is that the teacher is not measurably better, which is
+not enough to justify holding it in a distillation loop. The quality gate
+refuses on exactly that.
+
+**The student's SQL is right and its prose invents figures.** 90.16% SQL
+accuracy, and on 84.3% of items the note states a number that appears in no
+row the query returned; 15.7% state no number at all; 3.3% quote the right
+headline figure. This is structural, not a training failure: the single-shot
+format asks for `{intent, sql, note}` in one generation, so the note is
+written before the query runs and any figure in it is invented unless the
+model computed the aggregate in its head. It is the measured argument for the
+agentic path, which sees the rows before answering. Not fixed: fixing the
+format means retraining.
+
+### Earlier figures, before the metrics were separated
+
+Kept unchanged rather than restated under the newer definitions, because a
+figure measured one way is not a figure measured another. These were taken
+with a single numeric-accuracy metric that scored a laconic answer and an
+invented figure alike; every report carries the definition it was written
+with. Full detail, including what the GRPO non-result does and does not
+establish, in
 [results/2026-12-16-rtx4090](results/2026-12-16-rtx4090/README.md).
 
 | System | SQL accuracy on 122 validation items |
@@ -72,21 +113,36 @@ The last row is the one most easily misread. It tests that the training code
 does what training code must do. **It is not a result about any model this
 project will ship.**
 
-### Built and tested, not yet run on a GPU
+### Built and exercised on CPU, not verified on a GPU
 
-QLoRA supervised fine-tuning, GRPO with verifiable rewards, the agentic
-environment, the 17-step pipeline in `gpu/`, and the serving and quantisation
-paths. Every script runs its own preflight and refuses rather than guessing;
-none has been executed against real model weights, because the machine that
-has the GPU has not run them yet.
+Deployment components carry explicit statuses — IMPLEMENTED, TESTED,
+VERIFIED — in [deploy/STATUS.md](deploy/STATUS.md). **Nothing is VERIFIED.**
+The procedures for getting there are in [deploy/VERIFY.md](deploy/VERIFY.md).
+
+Distillation is implemented in both modes, with the teacher quality gate, the
+logit-support alignment and the token-identity checks, and has **not been
+run**: the gate refuses the only teacher available. A limited experimental run
+with the gate overridden is planned to demonstrate both methods, and anything
+it produces will say on its face that the override was used.
+
+The 17-step pipeline in `gpu/`, the serving and quantisation paths, and both
+distillation modes. Every script runs its own preflight and refuses rather
+than guessing.
 
 ### Not measured
 
-No agentic policy and no distilled student have been trained: both pipelines
-are implemented and exercised on CPU only. There is no latency or throughput
-measurement for a served model, no quantisation comparison, and no Kubernetes
-or Helm deployment that has been stood up and exercised. Those appear here
-only as scripts.
+No distilled student exists. No quantisation comparison has been run. No
+container has been built, no cluster has applied the manifests, no Prometheus
+has scraped the server and no Grafana has rendered the dashboard — those are
+IMPLEMENTED, and `deploy/STATUS.md` says so row by row. The server has been
+exercised on CPU with a small model, which measured its endpoints, its queue
+and its refusals, but not its real latency.
+
+GGUF and vLLM are not wired at all: both need the merged weights and a
+different server, and neither has been built.
+
+No weights are published. The adapters stay on the GPU machine; Hugging Face
+publication has not been done.
 
 ## Licence
 

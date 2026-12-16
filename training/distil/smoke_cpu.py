@@ -281,6 +281,53 @@ def main() -> int:
     check("an unpinned teacher revision is refused",
           "refusing to load" in src)
 
+    print("\nThe teacher's own adapter is loaded")
+    check("load_model reads adapter_from for either side, not only the student",
+          "adapter = spec.get(\"adapter_from\")" in src,
+          "only student.adapter_from was read, so naming a specialised teacher "
+          "silently used the base one")
+    check("and the student's path is still separate",
+          'cfg["student"].get("adapter_from")' in src)
+    check("a missing adapter directory is refused, not ignored",
+          src.count("adapter_from does not exist") >= 1)
+
+    print("\nGeneration is wrapped the way evaluation wraps it")
+    check("a helper exists for it rather than being inlined twice",
+          hasattr(OP, "as_served"))
+    tok = Tok(300)
+    tok.chat_template = None
+    wrapped = OP.as_served(tok, "Question: total sales by region")
+    check("the system prompt is prepended when there is no chat template",
+          wrapped.startswith(OP.FMT.SYSTEM[:40]), wrapped[:70])
+    check("and the prompt itself survives", "total sales by region" in wrapped)
+
+    class _Templated(Tok):
+        def __init__(self, vocab=300):
+            super().__init__(vocab)
+            # Set AFTER super().__init__, which assigns None: a class
+            # attribute here is overwritten by the base constructor, which is
+            # why the first version of this fixture silently exercised the
+            # no-template branch instead.
+            self.chat_template = "x"
+
+        def apply_chat_template(self, messages, tokenize=False,
+                                add_generation_prompt=True):
+            return "|".join(f"{m['role']}:{m['content'][:12]}" for m in messages) + "|gen"
+
+    tpl = OP.as_served(_Templated(300), "Question: total")
+    check("the chat template is used when the tokenizer has one",
+          tpl.endswith("|gen") and tpl.startswith("system:"), tpl)
+    check("with the system message first", tpl.index("system:") < tpl.index("user:"))
+    check("both modes wrap the prompt, so only the generator differs",
+          src.count("as_served(tok, prompt)") >= 2,
+          f"{src.count('as_served(tok, prompt)')} call(s)")
+
+    print("\nThe two modes cannot share a directory")
+    check("the mode is part of the output path",
+          'Path(cfg["output_dir"]) / args.mode' in src)
+    check("and an existing adapter is not overwritten",
+          "would overwrite a" in src and "--resume" in src)
+
     print("\nPrompts come from one place")
     check("distillation reads the stored prompts rather than rebuilding them",
           "rebuilding would be a second implementation" in src

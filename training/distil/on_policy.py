@@ -84,6 +84,7 @@ finally:
         sys.path.insert(0, _p)
 
 sys.path.insert(0, str(ROOT / "training" / "sft"))
+import format as FMT  # noqa: E402
 
 
 # ------------------------------------------------------------- feasibility
@@ -434,6 +435,23 @@ def load_model(spec: dict, device: str, trainable: bool):
     model = AutoModelForCausalLM.from_pretrained(
         model_id, revision=revision, quantization_config=quant,
         dtype=torch.bfloat16 if device != "cpu" else torch.float32)
+
+    # `adapter_from` is honoured here, for the teacher as well as the student.
+    #
+    # Only `student.adapter_from` was ever read, so a config naming a
+    # specialised teacher adapter was silently ignored and the BASE teacher
+    # used instead. That is the worst shape a defect can take here: the run
+    # would have succeeded, the logs would have named the fine-tuned teacher,
+    # and the distillation would have been from a model scoring 21.31%
+    # instead of 88.52%. Nothing would have reported it.
+    adapter = spec.get("adapter_from")
+    if adapter and not trainable:
+        from peft import PeftModel
+        src = Path(adapter)
+        if not src.is_dir():
+            raise SystemExit(f"adapter_from does not exist: {src}")
+        model = PeftModel.from_pretrained(model, str(src))
+        print(f"  {model_id}: adapter {src}, rank {model.peft_config['default'].r}")
     if not trainable:
         model.eval()
         for p in model.parameters():
@@ -441,8 +459,35 @@ def load_model(spec: dict, device: str, trainable: bool):
     return model, tok
 
 
+def as_served(tok, prompt: str) -> str:
+    """The prompt as the model is actually prompted at evaluation time.
+
+    `evaluate.py` wraps the stored prompt in a chat template with
+    `format.SYSTEM` as the system message. Generation here did not, so the
+    student was sampled from a prompt shaped differently from the one it is
+    measured on -- and on-policy distillation is defined over the student's
+    own distribution, so sampling from the wrong prompt corrects the wrong
+    behaviour.
+
+    Worth recording, because it is larger than this function: SFT trains on
+    the RAW `prompt + completion`, with no template and no system message at
+    all. Training and evaluation therefore already disagree. Changing
+    training would invalidate every adapter measured so far, so it is not
+    changed here; this aligns generation with EVALUATION, which is what the
+    reported numbers describe. The divergence is written up rather than
+    quietly closed.
+    """
+    if getattr(tok, "chat_template", None):
+        return tok.apply_chat_template(
+            [{"role": "system", "content": FMT.SYSTEM},
+             {"role": "user", "content": prompt}],
+            tokenize=False, add_generation_prompt=True)
+    return f"{FMT.SYSTEM}\n\n{prompt}"
+
+
 def generate_on_policy(student, tok, prompt: str, cfg: dict, device: str):
     """The student's own continuation, which is what distinguishes this method."""
+    prompt = as_served(tok, prompt)
     enc = tok(prompt, return_tensors="pt", truncation=True,
               max_length=cfg["train"].get("max_prompt_tokens", 1024))
     enc = {k: v.to(device) for k, v in enc.items()}
@@ -481,12 +526,14 @@ def step_on_policy(student, teacher, tok, prompt: str, cfg: dict, device: str,
 
 def step_supervised(student, teacher, tok, prompt: str, cfg: dict, device: str,
                     n_valid: int | None = None):
+    # The same wrapping as the on-policy path, so the only difference between
+    # the two modes is which model generates -- not how the prompt is built.
     """The baseline: cross-entropy on text the TEACHER generated.
 
     Kept so the on-policy result has something to be compared against. The
     student never sees its own mistakes here, which is the whole difference.
     """
-    enc = tok(prompt, return_tensors="pt", truncation=True,
+    enc = tok(as_served(tok, prompt), return_tensors="pt", truncation=True,
               max_length=cfg["train"].get("max_prompt_tokens", 1024))
     enc = {k: v.to(device) for k, v in enc.items()}
     n_prompt = enc["input_ids"].shape[1]

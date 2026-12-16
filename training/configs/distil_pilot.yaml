@@ -21,12 +21,16 @@ teacher:
   load_in_4bit: true
   params_billion: 7.0
   via: transformers        # NOT ollama: an API cannot give logits for forced tokens
+  # The specialised teacher, not the base one. Until this was read, only
+  # student.adapter_from was honoured, so naming a teacher adapter here
+  # silently used the 21.31% base model instead of the 88.52% fine-tuned one.
+  adapter_from: runs/teacher_sft_main/adapter
   # Measured quality, not assumed. On 122 validation items the 7B base scored
   # 19.67% against the fine-tuned 1.5B student's 67.21%, so distilling towards
   # it would teach the student to be worse. The run refuses unless the teacher
   # measurably leads. Point these at reports produced on the SAME split.
   quality_gate:
-    teacher_report: runs/eval/teacher-7b.json
+    teacher_report: runs/eval/teacher-7b-sft.json
     student_report: runs/eval/sft-main.json
     margin_points: 5.0
 
