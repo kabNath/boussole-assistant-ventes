@@ -85,8 +85,11 @@ def main() -> int:
         code, body = get(base + "/ready")
         check("ready reports the model and the database apart",
               code == 200 and body["ready"] and body["model"] and body["database"], str(body))
-        code, body = get(base + "/metrics")
-        check("metrics are served", code == 200 and "requests" in body, str(body))
+        # /metrics is Prometheus text now, so it is checked below rather than
+        # parsed as JSON here; /metrics.json is the JSON form.
+        code, body = get(base + "/metrics.json")
+        check("metrics are served as JSON for humans",
+              code == 200 and "requests" in body, str(body))
         code, body = get(base + "/nope")
         check("an unknown path is 404 and lists what exists",
               code == 404 and "endpoints" in body, str(body))
@@ -161,8 +164,8 @@ def main() -> int:
               str(busy[0][1]) if busy else "none")
         check("and the rest are served", len(served) > 0, f"{len(served)} served")
         check("rejections are counted in the server's metrics",
-              get(base + "/metrics")[1]["rejected_busy"] == len(busy),
-              str(get(base + "/metrics")[1]))
+              get(base + "/metrics.json")[1]["rejected_busy"] == len(busy),
+              str(get(base + "/metrics.json")[1]))
 
         print("\nThe benchmark reports what the server refused")
         bench = _load("bench", ROOT / "serving" / "benchmark.py")
@@ -180,6 +183,84 @@ def main() -> int:
               "of latency was queueing" in bsrc)
         check("no latency is estimated from model size",
               "estimate" not in bsrc.lower().split("three things")[-1][:400])
+
+        print("\nPrometheus exposition, because the deployment annotates it for scraping")
+        import urllib.request as _ur
+        with _ur.urlopen(base + "/metrics", timeout=10) as r:
+            ctype = r.headers.get("Content-Type", "")
+            text = r.read().decode("utf-8")
+        check("it is served as text, not JSON",
+              ctype.startswith("text/plain") and "version=0.0.4" in ctype, ctype)
+        import re as _re
+        series = [l for l in text.splitlines() if l and not l.startswith("#")]
+        check("every line parses as a Prometheus sample",
+              all(_re.match(r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', l)
+                  for l in series), str([l for l in series if not _re.match(
+                      r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', l)][:2]))
+        check("every series declares HELP and TYPE",
+              text.count("# HELP") == text.count("# TYPE") == len(series),
+              f"{text.count('# HELP')} help, {text.count('# TYPE')} type, "
+              f"{len(series)} series")
+        check("counters carry the _total suffix a rate() expects",
+              all("_total" in l.split("{")[0] for l in series
+                  if l.split("{")[0] not in ("boussole_queue_limit", "boussole_up")),
+              str(series))
+        check("the JSON form is still available for humans",
+              get(base + "/metrics.json")[0] == 200)
+        # Every series the Grafana dashboard plots has to exist here, or the
+        # panels are empty and nobody finds out until someone looks.
+        dash = json.loads((ROOT / "deploy" / "observability" /
+                           "grafana-boussole.json").read_text(encoding="utf-8"))
+        wanted = set()
+        for panel in dash["panels"]:
+            for t in panel["targets"]:
+                wanted |= set(_re.findall(r"boussole_[a-z_]+", t["expr"]))
+        agentic_only = {"boussole_answered_total", "boussole_declined_total",
+                        "boussole_budget_exhausted_total"}
+        missing = sorted(w for w in wanted - agentic_only if w not in text)
+        check("the dashboard plots nothing the SQL server does not expose",
+              not missing, str(missing))
+
+        print("\nThe agentic mode is a different engine, not a flag")
+        ag = SRV.AgenticEngine(helpers.tiny(vocab=300), helpers.Tok(300), str(db),
+                               max_new_tokens=4, device="cpu",
+                               budget_steps=3, budget_queries=2)
+        check("it reports its own mode", ag.MODE == "agentic" and engine.MODE == "sql")
+        ok_ag, detail_ag = ag.ready()
+        check("and its budget", ok_ag and detail_ag["budget"]["steps"] == 3, str(detail_ag))
+        out = ag.answer("total sales by region")
+        check("an answer is a trajectory, not a generation",
+              "trajectory" in out and "steps_taken" in out, str(sorted(out))[:140])
+        check("the budget actually spent is reported",
+              out["budget_spent"]["steps"] == out["steps_taken"]
+              and out["budget_spent"]["tokens"] > 0, str(out.get("budget_spent")))
+        check("the tools used are listed", isinstance(out.get("tools_used"), list))
+        check("the outcome comes from the environment",
+              out["outcome"] in ("correct", "abstained", "clarified", "refused_correctly",
+                                 "budget_exhausted", "unfinished", "refused", "wrong"),
+              str(out.get("outcome")))
+        check("its metrics count outcomes the SQL mode has no notion of",
+              "budget_exhausted" in ag.stats and "budget_exhausted" not in engine.stats)
+        ag_text = SRV.prometheus_text(ag)
+        check("and exposes them", "boussole_budget_exhausted_total" in ag_text)
+        missing_ag = sorted(w for w in wanted if w not in ag_text)
+        check("the dashboard's agentic panels have their series too",
+              not missing_ag, str(missing_ag))
+
+        print("\nAdapter and mode must agree")
+        for mode, adapter, expect in (
+                ("sql", "runs/sft_main/adapter", None),
+                ("sql", "runs/agentic_sft_main/adapter", "agentic"),
+                ("agentic", "runs/agentic_sft_main/adapter", None),
+                ("agentic", "runs/sft_main/adapter", "sql"),
+                ("sql", "runs/distil_main/on_policy/final/adapter", None),
+                ("agentic", "runs/agentic_main/final/adapter", None)):
+            w = SRV.warn_on_mode_mismatch(mode, adapter)
+            got = None if w is None else ("agentic" if "a agentic adapter" in w
+                                          or "an agentic adapter" in w
+                                          or "looks like a agentic" in w else "sql")
+            check(f"{mode} + {Path(adapter).parts[1]} -> "
+                  f"{expect or 'accepted'}", got == expect, f"{got}: {w}")
 
         print(f"\ntest_serving: {len(PASS)}/{len(PASS) + len(FAIL)} checks pass")
         if FAIL:

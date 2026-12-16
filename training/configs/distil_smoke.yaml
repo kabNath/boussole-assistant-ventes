@@ -1,6 +1,10 @@
 # Smoke: five steps, to prove both models fit and the KL flows.
 # Not a distillation result. Teacher and student are both loaded, so this is
 # also the first real check that a 7B and a 1.5B coexist on the card.
+# The mode is appended to this: runs/distil_smoke/supervised and
+# runs/distil_smoke/on_policy. They must not share a directory -- the
+# second run would overwrite the first adapter and the comparison
+# would be of one model with itself.
 output_dir: runs/distil_smoke
 
 student:

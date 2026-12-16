@@ -1,0 +1,12 @@
+# STATUS: IMPLEMENTED. Never applied.
+#
+# The server needs nothing from the Kubernetes API: it reads a file and
+# answers HTTP. So its service account is given no permissions at all, and
+# the API token is not mounted. A workload that cannot talk to the API cannot
+# be used to move laterally through the cluster if it is compromised.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: boussole
+  namespace: boussole
+automountServiceAccountToken: false

@@ -51,15 +51,179 @@ finally:
 sys.path.insert(0, str(ROOT / "training" / "sft"))
 sys.path.insert(0, str(ROOT / "training" / "rlvr"))
 sys.path.insert(0, str(ROOT / "training" / "data"))
-import format as FMT      # noqa: E402
-import rewards as RW      # noqa: E402
+sys.path.insert(0, str(ROOT / "training" / "agentic"))
+from dataclasses import asdict   # noqa: E402
+import env as ENV          # noqa: E402
+import format as FMT       # noqa: E402
+import policy as POL       # noqa: E402
+import rewards as RW       # noqa: E402
 import schemas as SCHEMAS  # noqa: E402
 
 STARTED = time.time()
 
 
+class AgenticEngine:
+    """Serves the agentic policy: the real multi-step loop, behind HTTP.
+
+    A second engine rather than a flag inside the first, because the two
+    differ in everything that matters. The SQL assistant builds one prompt
+    with `training/sft/format.py`, generates once, and executes what comes
+    back. The agentic assistant builds its prompts with
+    `training/agentic/policy.py`, runs a trajectory through `BoussoleEnv`,
+    and the tools, the budget and the error handling are the environment's.
+
+    Serving one adapter through the other's format is the failure this
+    separation prevents, and it is a quiet one: the model answers, the output
+    parses, and accuracy is simply worse with nothing saying why. Each mode
+    carries the format its adapter was trained on and refuses to be used with
+    the other.
+    """
+
+    MODE = "agentic"
+
+    def __init__(self, model, tokenizer, db_path: str, schema: str = "base",
+                 max_new_tokens: int = 96, device: str = "cpu",
+                 queue_limit: int = 8, budget_steps: int = 8,
+                 budget_queries: int = 4, budget_seconds: float = 30.0):
+        self.model = model
+        self.tok = tokenizer
+        self.db_path = db_path
+        self.schema = schema
+        self.max_new_tokens = max_new_tokens
+        self.device = device
+        self.queue_limit = queue_limit
+        self.budget = ENV.Budget(steps=budget_steps, queries=budget_queries,
+                                 seconds=budget_seconds, tokens=8000)
+        self._lock = threading.Lock()
+        self._queue = threading.Semaphore(queue_limit)
+        self.stats = {"requests": 0, "rejected_busy": 0, "errors": 0,
+                      "generated_tokens": 0, "generation_seconds": 0.0,
+                      "budget_exhausted": 0, "answered": 0, "declined": 0}
+
+    def ready(self) -> tuple[bool, dict]:
+        detail = {"mode": self.MODE, "model": self.model is not None, "database": False,
+                  "schema": self.schema, "budget": asdict(self.budget)}
+        try:
+            con = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+            con.execute("SELECT 1").fetchone()
+            con.close()
+            detail["database"] = True
+        except sqlite3.Error as e:
+            detail["database_error"] = str(e)[:200]
+        return bool(detail["model"] and detail["database"]), detail
+
+    def answer(self, question: str) -> dict:
+        if not self._queue.acquire(blocking=False):
+            self.stats["rejected_busy"] += 1
+            return {"error": "busy", "retry": True,
+                    "detail": f"more than {self.queue_limit} requests are waiting"}
+        queued_at = time.perf_counter()
+        try:
+            with self._lock:
+                waited = time.perf_counter() - queued_at
+                self.stats["requests"] += 1
+                item = {"question": question, "schema": self.schema, "kind": "sql",
+                        "db": self.db_path, "family": "served"}
+                db_b = Path(self.db_path).with_name(
+                    Path(self.db_path).stem + "_b.db")
+                if db_b.is_file():
+                    item["db_b"] = str(db_b)
+                pol = POL.LLMPolicy(self.model, self.tok,
+                                    max_new_tokens=self.max_new_tokens,
+                                    temperature=0.0, device=self.device)
+                t0 = time.perf_counter()
+                try:
+                    traj = ENV.rollout(item, pol, self.budget)
+                except Exception as e:                        # noqa: BLE001
+                    self.stats["errors"] += 1
+                    return {"error": "rollout failed", "detail": str(e)[:300]}
+                took = time.perf_counter() - t0
+                tokens = sum(len(r.action_ids) for r in pol.records)
+                self.stats["generated_tokens"] += tokens
+                self.stats["generation_seconds"] += took
+
+            steps = [{"n": i, "action": st.action, "arguments": st.arguments,
+                      "reward": st.reward,
+                      "observation": _compact(st.observation)}
+                     for i, st in enumerate(traj.steps)]
+            final = traj.steps[-1] if traj.steps else None
+            if traj.outcome == "budget_exhausted":
+                self.stats["budget_exhausted"] += 1
+            elif final is not None and final.action == "answer":
+                self.stats["answered"] += 1
+            elif final is not None:
+                self.stats["declined"] += 1
+
+            rows, sql = None, None
+            for st in reversed(traj.steps):
+                if st.action == "run_sql" and isinstance(st.observation, dict):
+                    rows = st.observation.get("rows")
+                    sql = st.arguments.get("sql")
+                    if rows is not None:
+                        break
+            out = {"mode": self.MODE, "question": question, "schema": self.schema,
+                   "outcome": traj.outcome, "return": round(traj.total_reward, 3),
+                   "steps_taken": len(traj.steps),
+                   "tools_used": sorted({st.action for st in traj.steps}),
+                   "trajectory": steps,
+                   "sql": sql, "rows": None if rows is None else rows[:200],
+                   "final_action": final.action if final else None,
+                   "answer": (final.arguments.get("text")
+                              if final and final.action == "answer" else None),
+                   "declined_reason": (final.arguments.get("reason")
+                                       or final.arguments.get("question")
+                                       if final and final.action in ("abstain", "clarify")
+                                       else None),
+                   "budget": asdict(self.budget),
+                   # Derived from the trajectory, because `rollout` returns the
+                   # trajectory and not the environment: `traj.spent` does not
+                   # exist and silently returned {}.
+                   "budget_spent": {
+                       "steps": len(traj.steps),
+                       "queries": sum(1 for st in traj.steps if st.action == "run_sql"),
+                       "seconds": traj.seconds,
+                       "tokens": tokens},
+                   "queued_ms": round(1000 * waited, 1),
+                   "generation_ms": round(1000 * took, 1),
+                   "generated_tokens": tokens,
+                   "tokens_per_second": round(tokens / took, 1) if took else None}
+            if rows is not None and final and final.action == "answer":
+                fid = RW.reward_numeric_fidelity(final.arguments.get("text") or "", rows)
+                out["verified"] = fid.components.get("numeric_fidelity") == 1.0
+            else:
+                out["verified"] = None
+            return out
+        finally:
+            self._queue.release()
+
+
+def _compact(observation) -> dict:
+    """An observation, small enough to return in a trajectory."""
+    if not isinstance(observation, dict):
+        return {}
+    out = {}
+    for k, v in observation.items():
+        if k in ("question", "budget", "actions"):
+            continue
+        if k == "rows" and isinstance(v, list):
+            out["rows"] = v[:5]
+            out["n_rows"] = len(v)
+        elif k == "schema" and isinstance(v, dict):
+            out["schema_tables"] = sorted(v)
+        else:
+            out[k] = v
+    return out
+
+
 class Engine:
-    """Holds the model and answers one question at a time."""
+    """Serves the SQL assistant: one prompt, one generation, one execution.
+
+    The format comes from `training/sft/format.py`, which is what the SFT
+    adapter was trained on. Serving an agentic adapter through this path
+    would hand it a prompt it has never seen.
+    """
+
+    MODE = "sql"
 
     def __init__(self, model, tokenizer, db_path: str, schema: str = "base",
                  max_new_tokens: int = 192, device: str = "cpu",
@@ -186,12 +350,70 @@ class Engine:
             self._queue.release()
 
 
+def prometheus_text(engine) -> str:
+    """The server's counters in Prometheus exposition format.
+
+    Counters are counters and gauges are gauges, with the `_total` suffix the
+    convention expects, so a rate() over them means what it should. Written by
+    hand rather than pulling in a client library: there are nine numbers, and
+    a dependency for nine numbers is a dependency to keep patched.
+    """
+    mode = getattr(engine, "MODE", "sql")
+    st = engine.stats
+    lines = [
+        "# HELP boussole_requests_total Requests accepted for processing.",
+        "# TYPE boussole_requests_total counter",
+        f'boussole_requests_total{{mode="{mode}"}} {st.get("requests", 0)}',
+        "# HELP boussole_rejected_busy_total Requests refused because the queue was full.",
+        "# TYPE boussole_rejected_busy_total counter",
+        f'boussole_rejected_busy_total{{mode="{mode}"}} {st.get("rejected_busy", 0)}',
+        "# HELP boussole_errors_total Requests that failed during generation.",
+        "# TYPE boussole_errors_total counter",
+        f'boussole_errors_total{{mode="{mode}"}} {st.get("errors", 0)}',
+        "# HELP boussole_generated_tokens_total Tokens generated.",
+        "# TYPE boussole_generated_tokens_total counter",
+        f'boussole_generated_tokens_total{{mode="{mode}"}} {st.get("generated_tokens", 0)}',
+        "# HELP boussole_generation_seconds_total Seconds spent generating.",
+        "# TYPE boussole_generation_seconds_total counter",
+        f'boussole_generation_seconds_total{{mode="{mode}"}} '
+        f'{st.get("generation_seconds", 0.0):.6f}',
+        "# HELP boussole_queue_limit The bound on concurrent requests.",
+        "# TYPE boussole_queue_limit gauge",
+        f'boussole_queue_limit{{mode="{mode}"}} {getattr(engine, "queue_limit", 0)}',
+        "# HELP boussole_up Whether the model and the database are both usable.",
+        "# TYPE boussole_up gauge",
+        f'boussole_up{{mode="{mode}"}} {1 if engine.ready()[0] else 0}',
+    ]
+    if mode == "agentic":
+        lines += [
+            "# HELP boussole_budget_exhausted_total Episodes that ran out of budget.",
+            "# TYPE boussole_budget_exhausted_total counter",
+            f'boussole_budget_exhausted_total{{mode="{mode}"}} '
+            f'{st.get("budget_exhausted", 0)}',
+            "# HELP boussole_answered_total Episodes that ended with an answer.",
+            "# TYPE boussole_answered_total counter",
+            f'boussole_answered_total{{mode="{mode}"}} {st.get("answered", 0)}',
+            "# HELP boussole_declined_total Episodes that ended by declining.",
+            "# TYPE boussole_declined_total counter",
+            f'boussole_declined_total{{mode="{mode}"}} {st.get("declined", 0)}',
+        ]
+    return "\n".join(lines) + "\n"
+
+
 class Handler(BaseHTTPRequestHandler):
     engine: Engine = None       # set on the class before serving
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *a):      # quieter: one line per request
         sys.stderr.write(f"{self.address_string()} {fmt % a}\n")
+
+    def _send_text(self, code: int, body_text: str) -> None:
+        body = body_text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def _send(self, code: int, payload: dict) -> None:
         body = json.dumps(payload, default=str).encode("utf-8")
@@ -211,14 +433,22 @@ class Handler(BaseHTTPRequestHandler):
             ok, detail = self.engine.ready()
             self._send(200 if ok else 503, {"ready": ok, **detail})
         elif self.path == "/metrics":
-            s = dict(self.engine.stats)
-            s["mean_tokens_per_second"] = (
-                round(s["generated_tokens"] / s["generation_seconds"], 1)
-                if s["generation_seconds"] else None)
-            self._send(200, s)
+            # Prometheus text format, because that is what a Prometheus
+            # scrapes. An earlier version served JSON here while the
+            # deployment annotated the port for scraping, so the scrape would
+            # have succeeded and parsed nothing.
+            self._send_text(200, prometheus_text(self.engine))
+        elif self.path == "/metrics.json":
+            stats = dict(self.engine.stats)
+            stats["mean_tokens_per_second"] = (
+                round(stats["generated_tokens"] / stats["generation_seconds"], 1)
+                if stats["generation_seconds"] else None)
+            stats["mode"] = getattr(self.engine, "MODE", "sql")
+            self._send(200, stats)
         else:
             self._send(404, {"error": "not found",
-                             "endpoints": ["/health", "/ready", "/metrics", "/v1/answer"]})
+                             "endpoints": ["/health", "/ready", "/metrics",
+                                           "/metrics.json", "/v1/answer"]})
 
     def do_POST(self):                   # noqa: N802
         if self.path != "/v1/answer":
@@ -239,6 +469,45 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, out)
 
 
+# Which adapter belongs with which mode. Recorded so a mismatch is caught
+# rather than served: an agentic adapter behind the SQL endpoint answers,
+# parses, and is simply worse, with nothing saying why.
+# Ordered by specificity, not symmetric. The first pattern that matches the
+# path decides, because the names overlap by construction: "sft_main" is a
+# substring of "agentic_sft_main", so a symmetric check reads an agentic
+# adapter as an SQL one in one direction and an SQL adapter as agentic in the
+# other. Both false readings were produced before this was ordered.
+ADAPTER_PATTERNS = (("agentic", "agentic"),
+                    ("sql", "teacher_sft"),
+                    ("sql", "distil"),
+                    ("sql", "grpo"),
+                    ("sql", "sft"))
+
+
+def warn_on_mode_mismatch(mode: str, adapter: str | None) -> str | None:
+    """Whether the adapter's name suggests it was trained for another mode.
+
+    A heuristic on the path, deliberately: nothing in a PEFT adapter records
+    which prompt format it was trained against, so the name is the only signal
+    available. It warns rather than refuses, because a path can be anything --
+    but a silent mismatch is the one failure here that produces plausible
+    wrong answers instead of an error.
+    """
+    if not adapter:
+        return None
+    name = str(adapter).lower()
+    looks_like = next((m for m, pattern in ADAPTER_PATTERNS if pattern in name), None)
+    if looks_like is None:
+        return (f"the adapter path {adapter!r} does not identify which mode it was trained "
+                f"for. Make sure it matches --mode {mode}.")
+    if looks_like == mode:
+        return None
+    return (f"the adapter path {adapter!r} looks like a {looks_like} adapter, and this "
+            f"server is in {mode} mode. The two were trained on different prompt formats; "
+            f"serving one through the other's format degrades it quietly. Start the server "
+            f"with --mode {looks_like}, or pass --allow-mode-mismatch.")
+
+
 def build_engine(args) -> Engine:
     if torch is None:
         raise SystemExit("torch is not installed")
@@ -256,14 +525,37 @@ def build_engine(args) -> Engine:
     tok = AutoTokenizer.from_pretrained(args.model_id, revision=revision)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model_id, revision=revision,
-        dtype=torch.bfloat16 if device != "cpu" else torch.float32)
+    load: dict = {"dtype": torch.bfloat16 if device != "cpu" else torch.float32}
+    if args.quantisation in ("nf4", "int8"):
+        from transformers import BitsAndBytesConfig
+        load = {"quantization_config": (
+            BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                               bnb_4bit_use_double_quant=True,
+                               bnb_4bit_compute_dtype=torch.bfloat16)
+            if args.quantisation == "nf4"
+            else BitsAndBytesConfig(load_in_8bit=True))}
+    model = AutoModelForCausalLM.from_pretrained(args.model_id, revision=revision, **load)
     if args.adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, args.adapter)
         print(f"adapter: {args.adapter}, rank {model.peft_config['default'].r}")
-    model = model.to(device).eval()
+    if not getattr(model, "is_loaded_in_4bit", False):
+        model = model.to(device)
+    model = model.eval()
+
+    warning = warn_on_mode_mismatch(args.mode, args.adapter)
+    if warning:
+        if args.allow_mode_mismatch:
+            print(f"WARNING: {warning}")
+        else:
+            raise SystemExit(f"refusing to serve: {warning}")
+
+    if args.mode == "agentic":
+        return AgenticEngine(model, tok, args.db, schema=args.schema,
+                             max_new_tokens=args.max_new_tokens, device=device,
+                             queue_limit=args.queue_limit,
+                             budget_steps=args.budget_steps,
+                             budget_queries=args.budget_queries)
     return Engine(model, tok, args.db, schema=args.schema,
                   max_new_tokens=args.max_new_tokens, device=device,
                   queue_limit=args.queue_limit)
@@ -282,14 +574,26 @@ def main() -> int:
     ap.add_argument("--device")
     ap.add_argument("--max-new-tokens", type=int, default=192)
     ap.add_argument("--queue-limit", type=int, default=8)
+    ap.add_argument("--mode", default="sql", choices=["sql", "agentic"],
+                    help="sql: one prompt, one generation, one execution, in the format "
+                         "the SFT adapter was trained on. agentic: the real multi-step "
+                         "loop through BoussoleEnv, in the format the agentic SFT adapter "
+                         "was trained on.")
+    ap.add_argument("--allow-mode-mismatch", action="store_true",
+                    help="serve an adapter whose name suggests the other mode. The "
+                         "warning is printed either way.")
+    ap.add_argument("--quantisation", default="bf16",
+                    choices=["bf16", "fp16", "nf4", "int8"])
+    ap.add_argument("--budget-steps", type=int, default=8)
+    ap.add_argument("--budget-queries", type=int, default=4)
     args = ap.parse_args()
 
     Handler.engine = build_engine(args)
     ok, detail = Handler.engine.ready()
     print(f"ready: {ok} {detail}")
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"serving on http://{args.host}:{args.port}  "
-          f"(/health /ready /metrics /v1/answer)")
+    print(f"serving {args.mode} on http://{args.host}:{args.port} as "
+          f"{args.quantisation}  (/health /ready /metrics /v1/answer)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

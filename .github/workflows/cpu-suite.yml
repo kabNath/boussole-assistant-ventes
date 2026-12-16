@@ -1,0 +1,92 @@
+# STATUS: TESTED for what it runs, IMPLEMENTED as a workflow.
+#
+# The suite below passes locally, every time, and is the gate this project
+# actually relies on. The workflow file itself has not run on a GitHub runner,
+# because nothing has been pushed since it was written -- so it is listed as
+# IMPLEMENTED in deploy/STATUS.md and moves to TESTED on the first green run.
+#
+# It deliberately does NOT try to train anything, download weights or reach
+# Hugging Face. Those need a GPU and network the runner does not have, and a
+# CI job that skips half its steps on a runner teaches people to ignore it.
+name: CPU suite
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers peft pyyaml
+          pip install -e .
+
+      - name: Build the demonstration data
+        # The datasets are rebuilt rather than taken from the repository, so a
+        # change that breaks the generator fails here rather than later.
+        run: |
+          python cli.py demo
+          python training/data/build.py --per-family 24
+          python training/data/audit.py
+
+      - name: Dataset and reward tests
+        run: |
+          python training/rlvr/test_rewards.py
+          python training/eval/test_stats.py
+          python training/eval/test_metrics.py
+          python training/inference/test_inference.py
+
+      - name: Agentic environment and training machinery
+        run: |
+          python training/agentic/test_env.py
+          python training/agentic/build_sft.py --per-shape 12
+          python training/agentic/smoke_cpu.py
+          python training/sft/smoke_cpu.py
+          python training/distil/smoke_cpu.py
+
+      - name: Serving
+        run: python serving/test_serving.py
+
+      - name: Agentic evaluation is really agentic
+        run: |
+          python training/eval/evaluate_agentic.py --split val --limit 12 \
+            --baselines-only --check
+
+      - name: Application tests
+        run: |
+          for t in test_verify test_timewindow test_intent test_margin_guard \
+                   test_execution_match test_answer_behaviour test_context_block; do
+            python $t.py
+          done
+
+      - name: Privacy and documentation checks
+        run: |
+          python tools/privacy_check.py --all
+          python tools/check_docs_commands.py
+          python tools/check_powershell.py
+
+      - name: Shell and manifest syntax
+        run: |
+          for f in gpu/*.sh; do bash -n "$f"; done
+          python -c "import yaml,glob,sys; [list(yaml.safe_load_all(open(f))) for f in glob.glob('deploy/**/*.yaml', recursive=True) + glob.glob('deploy/**/*.yml', recursive=True) if 'helm/' not in f]"
+
+      - name: Training dry runs
+        # No weights are downloaded: these check the configuration, the data
+        # paths and the VRAM estimates, and say so when the hub is unreachable.
+        run: |
+          python training/agentic/train_agentic.py \
+            --config training/configs/agentic_smoke.yaml --dry-run

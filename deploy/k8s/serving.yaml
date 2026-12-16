@@ -1,0 +1,216 @@
+# Boussole inference server on Kubernetes.
+#
+# STATUS: IMPLEMENTED. Validated with `kubectl --dry-run=client` only, which
+# checks the shape of the manifest and nothing about whether it runs. No
+# cluster has applied it. See deploy/STATUS.md and deploy/VERIFY.md.
+#
+# Two Deployments, not one with a flag: the SQL assistant and the agentic
+# assistant were trained on different prompt formats and serve different
+# adapters, and the server refuses to start with the wrong one. Running them
+# as one workload would mean one adapter and one format.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: boussole
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: boussole-config
+  namespace: boussole
+data:
+  SCHEMA: "base"
+  MAX_NEW_TOKENS: "192"
+  QUEUE_LIMIT: "8"
+  BUDGET_STEPS: "8"
+  BUDGET_QUERIES: "4"
+---
+# The model weights and the adapters are not in the image: they are tens of
+# gigabytes and change independently of the code. A node-local volume is used
+# rather than an emptyDir, because a pod restart must not re-download them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: boussole-models
+  namespace: boussole
+spec:
+  accessModes: [ReadOnlyMany]
+  resources:
+    requests:
+      storage: 60Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boussole-sql
+  namespace: boussole
+  labels: {app: boussole, mode: sql}
+spec:
+  # One replica per GPU. Generation is serialised on the card, so a second
+  # replica on the same GPU adds queueing and no throughput -- the benchmark
+  # measured 53% of latency as queueing at concurrency 4 on one process.
+  replicas: 1
+  selector:
+    matchLabels: {app: boussole, mode: sql}
+  template:
+    metadata:
+      labels: {app: boussole, mode: sql}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: server
+          image: boussole:0.1.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - serving/server.py
+            - --mode=sql
+            - --adapter=/models/sft_main/adapter
+            - --db=/data/base.db
+            - --host=0.0.0.0
+            - --port=8080
+          ports: [{containerPort: 8080, name: http}]
+          envFrom: [{configMapRef: {name: boussole-config}}]
+          env:
+            - name: HF_HOME
+              value: /models/hf
+            # Read-only: the server must never write to the model volume.
+            - name: HF_HUB_OFFLINE
+              value: "1"
+          resources:
+            requests: {cpu: "2", memory: 8Gi, nvidia.com/gpu: 1}
+            limits: {cpu: "8", memory: 24Gi, nvidia.com/gpu: 1}
+          # /health does no I/O, so a slow database cannot get the process
+          # restarted. /ready touches the database, so traffic stops when the
+          # data is unreadable without the pod being killed for it.
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 10
+            failureThreshold: 2
+          # Loading a 1.5B model and attaching an adapter takes a minute or
+          # more. Without this the liveness probe kills the pod during
+          # start-up, repeatedly, and the symptom looks like a crash loop.
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: boussole-models, readOnly: true}
+        - name: data
+          configMap: {name: boussole-data, optional: true}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boussole-agentic
+  namespace: boussole
+  labels: {app: boussole, mode: agentic}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: boussole, mode: agentic}
+  template:
+    metadata:
+      labels: {app: boussole, mode: agentic}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+        - name: server
+          image: boussole:0.1.0
+          args:
+            - serving/server.py
+            - --mode=agentic
+            - --adapter=/models/agentic_sft_main/adapter
+            - --db=/data/base.db
+            - --host=0.0.0.0
+            - --port=8080
+          ports: [{containerPort: 8080, name: http}]
+          envFrom: [{configMapRef: {name: boussole-config}}]
+          resources:
+            requests: {cpu: "2", memory: 8Gi, nvidia.com/gpu: 1}
+            limits: {cpu: "8", memory: 24Gi, nvidia.com/gpu: 1}
+          livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 20}
+          readinessProbe: {httpGet: {path: /ready, port: http}, periodSeconds: 10}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: boussole-models, readOnly: true}
+        - name: data
+          configMap: {name: boussole-data, optional: true}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boussole-sql
+  namespace: boussole
+spec:
+  selector: {app: boussole, mode: sql}
+  ports: [{port: 80, targetPort: http, name: http}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boussole-agentic
+  namespace: boussole
+spec:
+  selector: {app: boussole, mode: agentic}
+  ports: [{port: 80, targetPort: http, name: http}]
+---
+# Egress is closed by default. The server reads a local database and a local
+# model; it has no reason to reach the internet, and a model server that can
+# is a model server that can exfiltrate what it was asked.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: boussole-default-deny
+  namespace: boussole
+spec:
+  podSelector: {matchLabels: {app: boussole}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector: {matchLabels: {name: monitoring}}
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {name: kube-system}}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]

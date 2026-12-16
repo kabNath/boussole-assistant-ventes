@@ -1,0 +1,30 @@
+# STATUS: IMPLEMENTED. No Prometheus has scraped this.
+#
+# The server serves Prometheus text format on /metrics, which IS tested -- the
+# exposition is checked by serving/test_serving.py. What is untested is this
+# file: whether a Prometheus started with it finds the targets.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: boussole
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+        labels: {mode: sql}
+      - targets: ["host.docker.internal:8081"]
+        labels: {mode: agentic}
+
+  - job_name: boussole-kubernetes
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: {names: [boussole]}
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: "true"
+      - source_labels: [__meta_kubernetes_pod_label_boussole_mode]
+        target_label: mode
+
+rule_files: [alerts.yml]

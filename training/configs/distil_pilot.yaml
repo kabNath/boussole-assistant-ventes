@@ -1,5 +1,9 @@
 # Pilot: does the student move towards the teacher, and at what cost per step?
 # Read the loss curve before committing to the main run.
+# The mode is appended to this: runs/distil_pilot/supervised and
+# runs/distil_pilot/on_policy. They must not share a directory -- the
+# second run would overwrite the first adapter and the comparison
+# would be of one model with itself.
 output_dir: runs/distil_pilot
 
 student:

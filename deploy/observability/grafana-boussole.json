@@ -1,0 +1,172 @@
+{
+  "title": "Boussole serving",
+  "uid": "boussole-serving",
+  "schemaVersion": 39,
+  "description": "STATUS: IMPLEMENTED. No Grafana has rendered this. Every expression below refers to a series the server really exposes -- checked against serving/server.py prometheus_text -- so the panels are wrong only if the scrape is.",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requests per second",
+      "type": "timeseries",
+      "description": "Accepted requests only. Rejections are the next panel; adding them here would make a saturated server look busy rather than full.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "rate(boussole_requests_total[5m])",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Share of requests refused",
+      "type": "timeseries",
+      "description": "The benchmark measured 13 of 16 refused at concurrency 4 with a queue limit of 3. A latency figure read without this panel is a latency figure for whatever got through.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "rate(boussole_rejected_busy_total[5m]) / clamp_min(rate(boussole_requests_total[5m]) + rate(boussole_rejected_busy_total[5m]), 0.001)",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Tokens per second",
+      "type": "timeseries",
+      "description": "Generation throughput. Divide by requests for tokens per answer.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "rate(boussole_generated_tokens_total[5m])",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Seconds per token",
+      "type": "timeseries",
+      "description": "Inference cost per token, independent of load. Rising here with a flat request rate means the model or the card has changed, not the traffic.",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "rate(boussole_generation_seconds_total[5m]) / clamp_min(rate(boussole_generated_tokens_total[5m]), 0.001)",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Agentic outcomes",
+      "type": "timeseries",
+      "description": "Answered, declined and out of budget. Budget exhaustion was 100% before the environment fixes and 41.67% after; it is the single most informative number about whether the agentic policy is working.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "rate(boussole_answered_total[15m])",
+          "legendFormat": "answered",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(boussole_declined_total[15m])",
+          "legendFormat": "declined",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(boussole_budget_exhausted_total[15m])",
+          "legendFormat": "out of budget",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Up",
+      "type": "timeseries",
+      "description": "1 when the model and the database are both usable. Driven by /ready, which checks both; /health deliberately checks neither so a slow database cannot get the process restarted.",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "boussole_up",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

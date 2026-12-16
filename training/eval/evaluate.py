@@ -435,19 +435,47 @@ def ollama_generator(model: str, host: str = "http://127.0.0.1:11434", timeout: 
 
 
 def hf_generator(model_id: str, revision: str, adapter: str | None = None,
-                 max_new_tokens: int = 512):
+                 max_new_tokens: int = 512, quantisation: str = "bf16"):
+    """A generator for a local model, in the precision it will actually be used in.
+
+    `quantisation` matters for a teacher. Distillation holds the teacher in
+    NF4 to fit it beside the student, and a teacher measured in BF16 is not
+    the teacher that will be distilled from: 4-bit quantisation costs accuracy,
+    and how much is a measurement. Evaluating the BF16 model and then
+    distilling from the NF4 one would gate the run on a number that does not
+    describe what runs.
+
+    Both are kept: BF16 as the model's own quality, NF4 as the quality of the
+    thing in the loop. The difference between them is the quantisation's cost,
+    which is worth reporting on its own.
+    """
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     sys.path.insert(0, str(ROOT / "training" / "sft"))
     import format as FMT
 
     tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
-    model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision,
-                                                 dtype="auto", device_map="auto")
+    load: dict = {"dtype": "auto", "device_map": "auto"}
+    if quantisation in ("nf4", "int8"):
+        from transformers import BitsAndBytesConfig
+        if quantisation == "nf4":
+            load["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=torch.bfloat16)
+        else:
+            load["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
+        load.pop("dtype")
+    elif quantisation not in ("bf16", "fp16", "auto"):
+        raise SystemExit(f"unknown quantisation {quantisation!r}: "
+                         f"expected bf16, fp16, nf4 or int8")
+    model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision, **load)
     if adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter)
     model.eval()
+    print(f"  loaded {model_id} as {quantisation}"
+          + (f" with adapter {adapter}" if adapter else ""))
 
     def gen(prompt: str) -> str:
         msgs = [{"role": "system", "content": FMT.SYSTEM}, {"role": "user", "content": prompt}]
@@ -525,6 +553,12 @@ def main() -> int:
     ap.add_argument("--model-id", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--revision", default="@lock")
     ap.add_argument("--adapter", default=None)
+    ap.add_argument("--quantisation", default="bf16",
+                    choices=["bf16", "fp16", "nf4", "int8"],
+                    help="the precision to load the model in. Measure a distillation "
+                         "teacher in the precision the distillation will hold it in, "
+                         "which is nf4; a BF16 figure describes a different model from "
+                         "the one in the loop.")
     ap.add_argument("--split", default="test", choices=["train", "val", "test"])
     ap.add_argument("--data", default=str(ROOT / "training" / "datasets"))
     ap.add_argument("--out", default=str(ROOT / "runs" / "eval"))
@@ -645,7 +679,8 @@ def main() -> int:
         gen = ollama_generator(args.ollama_model)
         label = f"ollama:{args.ollama_model}"
     else:
-        gen = hf_generator(args.model_id, revision, args.adapter)
+        gen = hf_generator(args.model_id, revision, args.adapter,
+                           quantisation=args.quantisation)
         label = f"{args.model_id}@{revision[:8]}" + (f"+{Path(args.adapter).name}" if args.adapter else "")
 
     print(f"Evaluating {args.system} ({label}) on {len(items)} items of split {args.split}\n")
@@ -677,6 +712,9 @@ def main() -> int:
     name = args.system.replace("/", "_")
     report = {"system": args.system, "label": label, "split": args.split,
               "n": len(items), "metrics_version": METRICS_VERSION,
+              "quantisation": getattr(args, "quantisation", None),
+              "adapter": getattr(args, "adapter", None),
+              "model_id": getattr(args, "model_id", None),
               "written_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "summary": summary, "per_item": scored}
     archived = archive_existing(out_dir, name, overwrite=args.overwrite)

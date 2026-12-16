@@ -1,0 +1,95 @@
+{{- range $mode, $spec := .Values.modes }}
+{{- if $spec.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $mode }}
+  labels:
+    app.kubernetes.io/name: {{ $.Chart.Name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    boussole/mode: {{ $mode }}
+spec:
+  replicas: {{ $spec.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      boussole/mode: {{ $mode }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $.Chart.Name }}
+        app.kubernetes.io/instance: {{ $.Release.Name }}
+        boussole/mode: {{ $mode }}
+      {{- if $.Values.monitoring.enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $.Release.Name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: server
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          args:
+            - serving/server.py
+            - --mode={{ $mode }}
+            - --adapter={{ $spec.adapter }}
+            - --db={{ $.Values.config.database }}
+            - --schema={{ $.Values.config.schema }}
+            - --max-new-tokens={{ $.Values.config.maxNewTokens }}
+            - --queue-limit={{ $.Values.config.queueLimit }}
+            {{- if eq $mode "agentic" }}
+            - --budget-steps={{ $.Values.config.budgetSteps }}
+            - --budget-queries={{ $.Values.config.budgetQueries }}
+            {{- end }}
+            - --host=0.0.0.0
+            - --port=8080
+          ports:
+            - {containerPort: 8080, name: http}
+          resources:
+            requests:
+              {{- toYaml $.Values.resources.requests | nindent 14 }}
+              {{- if gt (int $.Values.gpu.count) 0 }}
+              nvidia.com/gpu: {{ $.Values.gpu.count }}
+              {{- end }}
+            limits:
+              {{- toYaml $.Values.resources.limits | nindent 14 }}
+              {{- if gt (int $.Values.gpu.count) 0 }}
+              nvidia.com/gpu: {{ $.Values.gpu.count }}
+              {{- end }}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 10
+            failureThreshold: 2
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: {{ $.Values.models.existingClaim }}
+            readOnly: true
+        - name: tmp
+          emptyDir: {}
+{{- end }}
+{{- end }}

@@ -1,0 +1,33 @@
+# A local cluster for WSL2, so the manifests above can actually be applied.
+#
+# STATUS: IMPLEMENTED. Kind runs on Docker, and no container runtime has been
+# reachable in any environment this was written in, so this has never created
+# a cluster. The procedure for doing so on the RTX 4090 machine is in
+# deploy/VERIFY.md.
+#
+# Kind does NOT give pods access to the GPU: the NVIDIA device plugin needs
+# work beyond this file, and on WSL2 it is awkward. Install the chart with
+# gpu.count=0 and the server runs on CPU -- slowly, which is enough to verify
+# that the deployment, the probes, the service, the scrape and a rolling
+# restart all work. Latency and throughput are measured on the host, not in
+# the cluster.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: boussole
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - {containerPort: 30080, hostPort: 8080, protocol: TCP}
+      - {containerPort: 30090, hostPort: 9090, protocol: TCP}
+    extraMounts:
+      # The adapters stay on the host. Mounting them read-only is what lets a
+      # pod restart without re-downloading tens of gigabytes.
+      - hostPath: /mnt/d/boussole-ml/results
+        containerPath: /models
+        readOnly: true

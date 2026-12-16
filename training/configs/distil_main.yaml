@@ -1,6 +1,10 @@
 # Main: the distillation run whose student is evaluated against the SFT and
 # GRPO adapters. Longer generations, because a truncated answer distils a
 # truncated teacher.
+# The mode is appended to this: runs/distil_main/supervised and
+# runs/distil_main/on_policy. They must not share a directory -- the
+# second run would overwrite the first adapter and the comparison
+# would be of one model with itself.
 output_dir: runs/distil_main
 
 student:

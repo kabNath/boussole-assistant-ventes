@@ -1,0 +1,48 @@
+# STATUS: IMPLEMENTED. Never evaluated by a Prometheus.
+#
+# The thresholds are chosen from what the benchmark measured, not from habit:
+# at concurrency 4 with a queue limit of 3, 13 of 16 requests were rejected,
+# so a rejection rate above a few percent means the queue is the bottleneck
+# and not a transient.
+groups:
+  - name: boussole
+    rules:
+      - alert: BoussoleDown
+        expr: boussole_up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Boussole {{ $labels.mode }} cannot reach its model or its database"
+
+      - alert: BoussoleRejectingRequests
+        expr: |
+          rate(boussole_rejected_busy_total[5m])
+            / clamp_min(rate(boussole_requests_total[5m])
+                        + rate(boussole_rejected_busy_total[5m]), 0.001) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Boussole {{ $labels.mode }} is refusing more than 5% of requests"
+          description: "One card generates one answer at a time; raising replicas on the
+            same GPU adds queueing and no throughput. Either the load needs another GPU
+            or the queue limit is set too low for the arrival rate."
+
+      - alert: BoussoleGenerationSlow
+        expr: |
+          rate(boussole_generation_seconds_total[5m])
+            / clamp_min(rate(boussole_generated_tokens_total[5m]), 0.001) > 0.1
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Boussole {{ $labels.mode }} is generating below 10 tokens/s"
+
+      - alert: BoussoleAgenticNeverAnswers
+        expr: |
+          rate(boussole_budget_exhausted_total[30m])
+            / clamp_min(rate(boussole_requests_total[30m]), 0.001) > 0.5
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than half of agentic episodes are running out of budget"
+          description: "This was 100% before the environment fixes and 41.67% after. Above
+            50% means the policy has regressed to wandering rather than answering."

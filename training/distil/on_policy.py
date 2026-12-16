@@ -156,6 +156,65 @@ def mass_outside_support(teacher_logits, n_valid: int) -> float:
     return float(probs[..., n_valid:].sum(-1).mean())
 
 
+def identical_token_ids(student_tok, teacher_tok, sample_special: bool = True
+                        ) -> tuple[bool, str]:
+    """Every id maps to the same string in both, and the special ids agree.
+
+    Checked exhaustively rather than by sampling: the vocabularies are around
+    150,000 entries, decoding them takes a second, and a single id that means
+    one thing to the student and another to the teacher silently corrupts the
+    KL at exactly the position where it differs.
+
+    Special tokens are checked separately and by name. They are the ones most
+    likely to differ between releases of the same family -- a chat template
+    adding a role marker, say -- and the ones whose disagreement does the most
+    damage, because they appear in every sequence.
+    """
+    sv, tv = vocab_of(student_tok), vocab_of(teacher_tok)
+    if sv != tv:
+        return False, f"vocabulary sizes differ: {sv} against {tv}"
+
+    s_vocab = student_tok.get_vocab() if hasattr(student_tok, "get_vocab") else None
+    t_vocab = teacher_tok.get_vocab() if hasattr(teacher_tok, "get_vocab") else None
+    if s_vocab is not None and t_vocab is not None:
+        if s_vocab != t_vocab:
+            only_s = set(s_vocab) - set(t_vocab)
+            only_t = set(t_vocab) - set(s_vocab)
+            moved = [k for k in (set(s_vocab) & set(t_vocab))
+                     if s_vocab[k] != t_vocab[k]]
+            return False, (
+                f"the token-to-id maps differ: {len(only_s)} token(s) only in the "
+                f"student, {len(only_t)} only in the teacher, {len(moved)} at different "
+                f"ids. Examples: {sorted(moved)[:5] or sorted(only_s | only_t)[:5]}. "
+                f"A KL indexed by id would compare different symbols.")
+    else:
+        # No vocabulary mapping available: fall back to decoding every id.
+        for i in range(min(sv, tv)):
+            if student_tok.decode([i]) != teacher_tok.decode([i]):
+                return False, (f"id {i} decodes to "
+                               f"{student_tok.decode([i])!r} for the student and "
+                               f"{teacher_tok.decode([i])!r} for the teacher")
+
+    if sample_special:
+        names = ("pad_token", "eos_token", "bos_token", "unk_token", "sep_token",
+                 "cls_token", "mask_token")
+        for name in names:
+            s_tokv, t_tokv = getattr(student_tok, name, None), getattr(teacher_tok, name, None)
+            s_id = getattr(student_tok, f"{name}_id", None)
+            t_id = getattr(teacher_tok, f"{name}_id", None)
+            if (s_tokv, s_id) != (t_tokv, t_id):
+                return False, (f"{name} differs: student {s_tokv!r}/{s_id} against "
+                               f"teacher {t_tokv!r}/{t_id}. Special tokens appear in every "
+                               f"sequence, so a disagreement here affects every position.")
+        s_extra = set(getattr(student_tok, "additional_special_tokens", []) or [])
+        t_extra = set(getattr(teacher_tok, "additional_special_tokens", []) or [])
+        if s_extra != t_extra:
+            return False, (f"the additional special tokens differ: only in the student "
+                           f"{sorted(s_extra - t_extra)[:5]}, only in the teacher "
+                           f"{sorted(t_extra - s_extra)[:5]}")
+    return True, f"all {sv} token ids and every special token agree"
+
+
 def check_pairing(student_tok, teacher_tok, student_model=None, teacher_model=None
                   ) -> tuple[bool, str]:
     """Whether a token-level signal between these two is even defined.
@@ -178,6 +237,15 @@ def check_pairing(student_tok, teacher_tok, student_model=None, teacher_model=No
             return False, (f"the two tokenizers disagree on {text[:40]!r}: same vocabulary "
                            f"size, different segmentation. Token-level KL would compare "
                            f"distributions over tokens that do not correspond.")
+
+    # Equal size and equal segmentation on a handful of probes still leaves
+    # room for two vocabularies that assign DIFFERENT ids to the same string
+    # somewhere the probes do not reach. The KL indexes by id, so one
+    # disagreement anywhere in the range is enough to make the comparison
+    # wrong, and nothing would report it. The whole mapping is checked.
+    same, why = identical_token_ids(student_tok, teacher_tok)
+    if not same:
+        return False, why
     if student_model is None or teacher_model is None:
         return True, (f"tokenizers agree, vocabulary {sv}. The models' output widths were "
                       f"NOT checked -- pass both models to check that.")
@@ -227,7 +295,9 @@ def estimate_vram_gb(cfg: dict) -> dict:
 # ------------------------------------------------- is the teacher any good?
 
 def teacher_is_worth_distilling(teacher_report: str | Path, student_report: str | Path,
-                                margin_points: float = 5.0) -> tuple[bool, str, dict]:
+                                margin_points: float = 5.0,
+                                expect_quantisation: str | None = None
+                                ) -> tuple[bool, str, dict]:
     """Refuses to distil from a teacher that does not beat the student.
 
     This gate exists because the assumption it tests turned out false here. On
@@ -249,6 +319,23 @@ def teacher_is_worth_distilling(teacher_report: str | Path, student_report: str 
 
     t = json.loads(Path(teacher_report).read_text(encoding="utf-8"))
     st = json.loads(Path(student_report).read_text(encoding="utf-8"))
+
+    # The teacher must have been measured in the precision the distillation
+    # will hold it in. A BF16 figure describes a different model from the NF4
+    # one that goes in the loop, and gating on it would gate on something
+    # that does not run.
+    if expect_quantisation:
+        got = t.get("quantisation")
+        if got is None:
+            return False, (f"the teacher report does not record the precision it was "
+                           f"measured in. Re-measure with "
+                           f"--quantisation {expect_quantisation}; a figure from an "
+                           f"unknown precision cannot gate a run."), {}
+        if got != expect_quantisation:
+            return False, (f"the teacher was measured as {got} but the distillation holds "
+                           f"it as {expect_quantisation}. Quantisation costs accuracy, and "
+                           f"how much is a measurement: re-measure with "
+                           f"--quantisation {expect_quantisation}."), {}
     tp = {x["id"]: bool(x.get("sql_correct")) for x in t["per_item"]
           if x.get("sql_correct") is not None}
     sp = {x["id"]: bool(x.get("sql_correct")) for x in st["per_item"]
@@ -268,7 +355,9 @@ def teacher_is_worth_distilling(teacher_report: str | Path, student_report: str 
              "gap_points": round(gap, 2),
              "discordant": {"teacher_only": teacher_only, "student_only": student_only},
              "p_exact": pv, "ci95_points": [round(100 * lo, 1), round(100 * hi, 1)],
-             "teacher_report": str(teacher_report), "student_report": str(student_report)}
+             "teacher_report": str(teacher_report), "student_report": str(student_report),
+             "teacher_quantisation": t.get("quantisation"),
+             "student_quantisation": st.get("quantisation")}
     if gap < margin_points:
         return False, (f"the teacher scores {100*t_rate:.2f}% and the student "
                        f"{100*s_rate:.2f}% on {len(common)} shared items -- a gap of "
@@ -502,7 +591,8 @@ def main() -> int:
     t_rep, s_rep = gate.get("teacher_report"), gate.get("student_report")
     if t_rep and s_rep and Path(t_rep).is_file() and Path(s_rep).is_file():
         good, why, facts = teacher_is_worth_distilling(
-            t_rep, s_rep, float(gate.get("margin_points", 5.0)))
+            t_rep, s_rep, float(gate.get("margin_points", 5.0)),
+            expect_quantisation=("nf4" if cfg["teacher"].get("load_in_4bit") else "bf16"))
         print(f"\nteacher quality: {why}")
         if not good and not args.ignore_teacher_quality:
             print("\nrefusing to distil. Pass --ignore-teacher-quality to override, and "
@@ -596,7 +686,19 @@ def main() -> int:
     # the data. The seed comes from the config, not from the mode.
     import random as _random
     _random.Random(int(cfg["train"].get("seed", 20261216))).shuffle(prompts)
-    out = Path(cfg["output_dir"])
+    # The mode is part of the path, not a suffix on one file inside it.
+    #
+    # Both modes wrote `final/adapter` under the same `output_dir`, so running
+    # supervised and then on-policy left one adapter where two should have
+    # been: the second overwrote the first, and a comparison between them was
+    # a comparison of the second with itself. Only the summary carried the
+    # mode, which made the collision invisible in the file listing.
+    out = Path(cfg["output_dir"]) / args.mode
+    if (out / "final" / "adapter").is_dir() and not args.resume:
+        raise SystemExit(
+            f"{out / 'final' / 'adapter'} already exists. This run would overwrite a "
+            f"trained adapter. Move it aside, point output_dir elsewhere, or pass "
+            f"--resume to continue it.")
     out.mkdir(parents=True, exist_ok=True)
     log = (out / "train_log.jsonl").open("a", encoding="utf-8")
     steps = int(cfg["train"]["steps"])
@@ -654,12 +756,13 @@ def main() -> int:
                                    "same prompts, same order, same step count. Tokens and "
                                    "forward passes differ by construction and are recorded "
                                    "rather than matched.")}
-    (out / f"summary_{args.mode}.json").write_text(json.dumps(summary, indent=2) + "\n",
-                                                   encoding="utf-8")
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n",
+                                      encoding="utf-8")
     log.close()
     print(f"done: {state['step']} steps in {elapsed:.0f}s")
     print(f"  spend: {spend}")
-    print(f"  summary written to {out / f'summary_{args.mode}.json'}")
+    print(f"  summary written to {out / 'summary.json'}")
+    print(f"  adapter at {out / 'final' / 'adapter'}")
     return 0
 
 

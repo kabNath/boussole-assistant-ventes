@@ -1,0 +1,45 @@
+# STATUS: IMPLEMENTED. `helm lint` and `helm template` only; no cluster has
+# installed this chart. See deploy/STATUS.md.
+
+image:
+  repository: boussole
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# One entry per mode. They are separate deployments because the two adapters
+# were trained on different prompt formats and the server refuses to start
+# with the wrong one -- a single workload would mean a single format.
+modes:
+  sql:
+    enabled: true
+    adapter: /models/sft_main/adapter
+    replicas: 1
+  agentic:
+    enabled: true
+    adapter: /models/agentic_sft_main/adapter
+    replicas: 1
+
+config:
+  schema: base
+  maxNewTokens: 192
+  queueLimit: 8
+  budgetSteps: 8
+  budgetQueries: 4
+  database: /data/base.db
+
+resources:
+  requests: {cpu: "2", memory: 8Gi}
+  limits: {cpu: "8", memory: 24Gi}
+
+# Set to 0 to run on a machine with no GPU operator, which is how a Kind
+# cluster on WSL2 will usually be: the server runs on CPU, slowly, which is
+# enough to verify that the deployment, the probes and the service work.
+gpu:
+  count: 1
+
+models:
+  existingClaim: boussole-models
+  size: 60Gi
+
+monitoring:
+  enabled: true
