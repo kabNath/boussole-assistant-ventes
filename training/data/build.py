@@ -70,10 +70,26 @@ def fingerprint(rows) -> str:
 
 
 def run_sql(con: sqlite3.Connection, sql: str, limit: int = 200):
+    """Returns the columns, a sample of at most `limit` rows, and the TRUE count.
+
+    The true count is the point. An earlier version used `fetchmany(limit)` and
+    recorded the length of what it fetched as `n_rows`, so a 358-row result was
+    stored as 200 rows with `n_rows: 200` -- indistinguishable from a genuine
+    200-row result. The evaluation harness checks `len(rows) >= n_rows` to
+    decide whether a stored reference is complete, concluded that it was, and
+    compared a complete answer against a truncated reference: the oracle, which
+    emits the gold query itself, failed every item over 200 rows. It read
+    98.4% on the validation split instead of 100%.
+
+    This is the same defect as the 50-row truncation found earlier, in its
+    second form. The first fix made truncation detectable; it did not stop the
+    count from being wrong. Fetching everything and slicing afterwards costs
+    nothing on databases this size and makes the recorded count true.
+    """
     cur = con.execute(sql)
-    rows = cur.fetchmany(limit)
+    rows = [list(r) for r in cur.fetchall()]
     cols = [c[0] for c in cur.description] if cur.description else []
-    return cols, [list(r) for r in rows]
+    return cols, rows[:limit], len(rows)
 
 
 def generate(schema: str, fams: list[str], per_family: int, seed: int,
@@ -148,7 +164,7 @@ def check_and_pack(instances, db_path: Path, schema: str, split: str,
                 packed.append(rec)
                 continue
             try:
-                cols, rows = run_sql(con, inst.sql)
+                cols, rows, n_total = run_sql(con, inst.sql)
             except sqlite3.Error as e:
                 problems.append(f"{schema}/{inst.family}: {e} :: {inst.sql[:140]}")
                 continue
@@ -161,9 +177,10 @@ def check_and_pack(instances, db_path: Path, schema: str, split: str,
             rec["result_b"] = None
             if con_b is not None:
                 try:
-                    cols_b, rows_b = run_sql(con_b, inst.sql)
-                    rec["result_b"] = {"columns": cols_b, "rows": rows_b[:200],
-                                       "n_rows": len(rows_b), "fingerprint": fingerprint(rows_b)}
+                    cols_b, rows_b, n_total_b = run_sql(con_b, inst.sql)
+                    rec["result_b"] = {"columns": cols_b, "rows": rows_b,
+                                       "n_rows": n_total_b,
+                                       "fingerprint": fingerprint(rows_b)}
                 except sqlite3.Error as e:
                     problems.append(f"{schema}/{inst.family}: runs on instance a but not on b "
                                     f"({e}) :: {inst.sql[:120]}")
@@ -171,7 +188,7 @@ def check_and_pack(instances, db_path: Path, schema: str, split: str,
             # stored whole and can be compared without re-executing. Above it
             # the rows are a sample and `n_rows` says so, which is what lets a
             # consumer know not to compare against them.
-            rec["result"] = {"columns": cols, "rows": rows[:200], "n_rows": len(rows),
+            rec["result"] = {"columns": cols, "rows": rows, "n_rows": n_total,
                              "fingerprint": fingerprint(rows)}
             packed.append(rec)
     finally:

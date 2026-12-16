@@ -1,0 +1,38 @@
+# Smoke: five steps, to prove both models fit and the KL flows.
+# Not a distillation result. Teacher and student are both loaded, so this is
+# also the first real check that a 7B and a 1.5B coexist on the card.
+output_dir: runs/distil_smoke
+
+student:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: "@lock"
+  load_in_4bit: true
+  params_billion: 1.5
+  layers: 28
+  vocab: 151936
+  adapter_from: runs/sft_main/adapter   # distil from the supervised policy
+
+teacher:
+  id: Qwen/Qwen2.5-7B-Instruct
+  revision: "@lock"
+  load_in_4bit: true
+  params_billion: 7.0
+  via: transformers        # NOT ollama: an API cannot give logits for forced tokens
+
+lora: {r: 16, alpha: 32, dropout: 0.05,
+       targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
+
+data: {dir: training/datasets/sft, split: train}
+
+train:
+  steps: 5
+  grad_accum: 1
+  lr: 1.0e-5
+  max_new_tokens: 128
+  max_prompt_tokens: 1024
+  direction: reverse        # mode-seeking; forward is available for comparison
+  temperature: 1.0
+  sample_temperature: 1.0
+  clip: 1.0
+  save_every: 5
+  vram_budget_gb: 22.0      # the card reports about 22.3 GiB free

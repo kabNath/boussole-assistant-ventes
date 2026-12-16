@@ -225,7 +225,7 @@ def main() -> int:
                     for r in items:
                         checked += 1
                         try:
-                            _cols, rows = run_sql(con, r["sql"])
+                            _cols, rows, _n = run_sql(con, r["sql"])
                         except sqlite3.Error as e:
                             errored += 1
                             failures.append(f"{split}/{r['family']}/{schema}: {e}")

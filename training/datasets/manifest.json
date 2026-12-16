@@ -1,28 +1,28 @@
 {
-  "built_at": "2026-12-16T02:08:46Z",
+  "built_at": "2026-12-16T06:03:14Z",
   "seed": 20261216,
-  "sqlite_version": "3.37.2",
-  "python_version": "3.10.12",
+  "sqlite_version": "3.53.1",
+  "python_version": "3.13.18",
   "per_family": 32,
   "source_dataset": {
     "path": "demo/demo_sales.db",
-    "sha256": "040ac83676903bd38f077110dec7a08af687e186d9cc93a4f8da8d821490224c"
+    "sha256": "175821c2e7790ef52aef224711533c15a7d7df58c7cd2857b89e33bd1003f6e5"
   },
   "schemas": {
     "base": {
       "role": "train",
-      "sha256": "104c4049470ac1893c738721c4f6fa138ebc31fbbb8297417607c5d5ff5d3e3a",
-      "instance_b_sha256": "4d3d715cddf12e08ce2571d77f50e180d8efd2beb14355404dd8ef0fb2852012"
+      "sha256": "5972ccd39c2aa7ede889c46512eb4b8241749f0dd838fa9d1ccb275ae1e5f03b",
+      "instance_b_sha256": "b88ce03217f912450892d75f9fecdfc2599477a76e6540f1d538f0db9d04e265"
     },
     "renamed": {
       "role": "train",
-      "sha256": "ddbf9dc0a4b5e104fd65130ada57409675cade0e29a563d8f379fd0f945b6330",
-      "instance_b_sha256": "698cc450ce53e4b8a79339952dfc403183c39ae2ed37927f8c79e6cb22c6dec6"
+      "sha256": "1eeb215a3ab43f1a39e059303951aecc39130d6571344370976fe03945e33d30",
+      "instance_b_sha256": "810ee49840d11293bf3494baeeb78f7437cf249dc4b9bf4884190dab618cd2e4"
     },
     "normalised": {
       "role": "ood",
-      "sha256": "17abce3e718b84351a22801d8a3cd7e084d2655379a6af077a5d2558a0dc0fdd",
-      "instance_b_sha256": "3330932a0437d2d0aa088e5dff1c6e81c1959333aca6cc53dc379bcd4b23c820"
+      "sha256": "d1f938bb96e966f31d660c6677bc98425837f40ed63dcace758fb6618d9e2e19",
+      "instance_b_sha256": "5548e7c6d80dc19f83c25b50c498ab1bb94cd693f4fc6f005685eedf34e0998c"
     }
   },
   "instances": {
@@ -140,11 +140,11 @@
   "generator_problems": [],
   "files": {
     "core_train.jsonl": {
-      "sha256": "6bcb7257ab2953c82cb319fa10de469a96eca82f18c9829a4d5d9e4404784030",
+      "sha256": "8bb33998f7dad2d362fe79fafc78cbe48d6c37ca304cee670c39f197577a16ee",
       "bytes": 521113
     },
     "core_val.jsonl": {
-      "sha256": "d6a853dc86008c5d617f14c71815e8572655730cfa2118f006496d6b5d42df89",
+      "sha256": "89b4abd93dc9d3c77445f35e83ce2336eb294f5430ddc14aee77f5d122fec883",
       "bytes": 126696
     },
     "core_test.jsonl": {

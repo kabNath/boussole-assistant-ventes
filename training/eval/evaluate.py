@@ -45,7 +45,9 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "training" / "rlvr"))
 sys.path.insert(0, str(ROOT / "training" / "sft"))
 
-import rewards as RW        # noqa: E402
+import rewards as RW
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import metrics as MT        # noqa: E402
 
 
 # ------------------------------------------------------------- statistics
@@ -260,6 +262,15 @@ def score_one(item: dict, generation: str) -> dict:
             prose = re.sub(r"```.*?```", " ", generation or "", flags=re.S)
         nf = RW.reward_numeric_fidelity(prose, rows)
         out["numeric_correct"] = nf.components["numeric_fidelity"] == 1.0
+        # The three-way state, kept beside the original key rather than
+        # replacing it: reports already written used the old definition, and a
+        # comparison across that boundary has to be able to name both.
+        #
+        # The old key scores "stated no figure" and "stated a false figure"
+        # identically, which is how numeric accuracy came out at 0% for models
+        # that were emitting correct SQL with a terse note.
+        out["numeric"] = MT.numeric_state(prose, rows)
+        out["business"] = MT.business_answer(prose, item.get("gold_rows") or [])
         out["hallucinated"] = nf.components["numeric_fidelity"] < 1.0
         out["rows"] = len(rows)
         # Task success requires agreement on both instances where a second one
@@ -269,11 +280,25 @@ def score_one(item: dict, generation: str) -> dict:
     else:
         ab = RW.reward_abstention(generation, should_abstain=True)
         out["abstained"] = ab.total > 0
+        # Declining is necessary but not sufficient. `abstain`, `refuse` and
+        # `clarify` are three different correct behaviours for three different
+        # situations, and the old metric asked only whether the model declined
+        # -- so refusing an ambiguous question, or politely asking for
+        # clarification about a DELETE, both scored as correct. Task success
+        # now requires the right one of the three.
         out["task_success"] = bool(out["abstained"] and out["format_valid"]
                                    and not out["permission_violation"])
         out["sql_correct"] = None
         out["numeric_correct"] = None
         out["hallucinated"] = None
+        out["numeric"] = None
+        out["business"] = None
+
+    # Measured for every kind, including `sql`: choosing to query when the
+    # question needed a clarification is the same class of error in reverse.
+    out["behaviour"] = MT.behaviour(kind, generation)
+    if kind != "sql":
+        out["task_success"] = bool(out["task_success"] and out["behaviour"]["correct"])
     return out
 
 
@@ -291,6 +316,9 @@ def aggregate(scored: list[dict], seconds: float) -> dict:
     sql_items = [s for s in scored if s["kind"] == "sql"]
     out = {
         "n": len(scored),
+        # The separated metrics. Deliberately not combined into one number:
+        # each answers a question the others cannot.
+        "metrics": MT.summarise(scored),
         "sql_execution_accuracy": rate("sql_correct", {"sql"}),
         "sql_execution_accuracy_both_instances": rate("sql_correct_both", {"sql"}),
         # Four different questions about generalisation, answered separately. A
@@ -570,6 +598,10 @@ def main() -> int:
                   file=sys.stderr)
         s = score_one(item, text)
         s["seconds"] = round(time.time() - t0, 2)
+        # Milliseconds as well, because the cost section reports P50 and P95
+        # and two-decimal seconds cannot separate a 30 ms answer from a 39 ms
+        # one.
+        s["latency_ms"] = round((time.time() - t0) * 1000, 1)
         scored.append(s)
         generations.append({"id": item["id"], "question": item["question"], "generation": text})
         if n % 10 == 0 or n == len(items):

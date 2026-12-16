@@ -107,8 +107,15 @@ run_step() {
                           --config training/configs/agentic_main.yaml); rc=$?
                      else info "not implemented yet"; state_set "$name" "skipped" "not implemented"; return 0; fi ;;
     eval_agentic)    bash "$GPU_DIR/evaluate.sh" agentic --split val; rc=$? ;;
-    distil)          if [ -f "$ROOT/training/distil/train_distil.py" ]; then
-                       (cd "$ROOT" && "$PY" training/distil/train_distil.py \
+    distil)          if [ -f "$ROOT/training/distil/on_policy.py" ]; then
+                       # The supervised baseline runs first and deliberately:
+                       # without it there is nothing to attribute the
+                       # on-policy result to.
+                       (cd "$ROOT" && "$PY" training/distil/on_policy.py \
+                          --mode supervised \
+                          --config training/configs/distil_main.yaml) && \
+                       (cd "$ROOT" && "$PY" training/distil/on_policy.py \
+                          --mode on_policy \
                           --config training/configs/distil_main.yaml); rc=$?
                      else info "not implemented yet"; state_set "$name" "skipped" "not implemented"; return 0; fi ;;
     quantise)        bash "$GPU_DIR/export_models.sh" grpo; rc=$? ;;

@@ -1,0 +1,40 @@
+# Smoke: ten updates, to prove the agentic loop runs on the GPU at all.
+# Not a result about any policy. Its only claim is that generation, scoring,
+# the advantage, the backward pass and a checkpoint all work on real weights.
+output_dir: runs/agentic_smoke
+
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: "@lock"
+  load_in_4bit: true
+  params_billion: 1.5
+  layers: 28
+  kv_heads: 2
+  head_dim: 128
+  vocab: 151936
+  adapter_from: runs/sft_main/adapter   # the supervised policy is the starting point
+
+lora: {r: 16, alpha: 32, dropout: 0.05,
+       targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
+
+policy:
+  max_new_tokens: 96
+  temperature: 1.0
+  history_steps: 3
+
+budget: {steps: 6, queries: 3, seconds: 20.0, tokens: 4000}
+
+data:
+  dir: training/datasets
+  schemas_dir: training/datasets/_schemas
+  split: train
+
+train:
+  updates: 10
+  group: 4
+  lr: 1.0e-5
+  beta: 0.04
+  clip: 1.0
+  save_every: 5
+  seed: 20261216
+  max_prompt_tokens: 1536

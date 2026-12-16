@@ -163,7 +163,16 @@ def build(variant: str, source_db: str | Path, out_db: str | Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
-    con = sqlite3.connect(out)
+    # uri=True is required for the ATTACH below.
+    #
+    # The attach names the source as a `file:...?mode=ro` URI so the source
+    # database cannot be written through this connection. SQLite only parses
+    # that form when URI handling is enabled on the connection, and without it
+    # the filename is taken literally -- producing "unable to open database:
+    # file:/path?mode=ro". It happened to work on the machine this was written
+    # on and failed on Python 3.13; the GPU machine runs 3.12, so this is not
+    # a theoretical portability note.
+    con = sqlite3.connect(out, uri=True)
     try:
         con.execute(f"ATTACH DATABASE 'file:{Path(source_db).as_posix()}?mode=ro' AS src", ())
         for stmt in v.table_sql:
