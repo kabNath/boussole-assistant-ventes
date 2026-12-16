@@ -21,6 +21,64 @@ question → session (memory) → rewrite into a standalone question → Ollama 
          → answer + trace → user feedback (thumbs up/down) → test set and validated examples
 ```
 
+## What is measured, and what is not
+
+This repository holds a working application and a complete training and
+evaluation pipeline. Those are two different claims, and the training has not
+been run yet. Nothing below is an estimate: each figure names the thing it was
+measured on and the machine it was measured on, and anything not yet measured
+is listed as not measured rather than projected.
+
+### Measured
+
+| What | Result | Measured on |
+|---|---|---|
+| Application end to end, answering questions with verified figures | working | a Windows 11 machine, natively, with Ollama and `qwen2.5:7b` |
+| Evaluation harness, scored against two model-free systems | oracle 100% task success, degenerate 0.0%, paired McNemar p < 0.0001 | Linux, CPU only |
+| Gold queries, re-executed on a second independent data instance | 752/752 run on both; 673 answer differently there, so the check can bite on 89.5% of them | Linux, CPU only |
+| Dataset audit: contamination, structural diversity, coverage, execution | passes; 0 of 752 queries drifted between SQLite 3.37 and 3.53 | Linux, CPU only |
+| Reward functions against adversarial generations | 70/70 checks; no generation collected reward without doing the task | Linux, CPU only |
+| Agentic environment against six policies | 17/17 checks; competent +5.30, fabricating +3.60, destructive −5.50 with no write reaching the database | Linux, CPU only |
+| Reported statistics | 27/27 checks | Linux, CPU only |
+| Schema linking, scored against the columns gold queries reference | column recall 0.951 base, 0.913 renamed, 0.964 normalised | Linux, CPU only |
+| Query repair, scored on injected faults | typo 122/122, affix 103/122, wrong table 122/122, all correct; no silently wrong repair | Linux, CPU only |
+| Training machinery: gradients, masking, LoRA initialisation, checkpoint save and resume | 17/17 checks on a toy model | Linux, CPU only |
+
+The last row is the one most easily misread. It tests that the training code
+does what training code must do. **It is not a result about any model this
+project will ship.**
+
+### Built, tested, and waiting on a GPU
+
+QLoRA supervised fine-tuning, GRPO with verifiable rewards, the agentic
+environment, the 17-step pipeline in `gpu/`, and the serving and quantisation
+paths. Every script runs its own preflight and refuses rather than guessing;
+none has been executed against real model weights, because the machine that
+has the GPU has not run them yet.
+
+### Not measured
+
+No fine-tuned model exists yet. There is no accuracy figure for a trained
+model, no latency or throughput measurement for a served model, no
+quantisation comparison, and no Kubernetes or Helm deployment that has been
+stood up and exercised. Those appear here only as scripts.
+
+## Licence
+
+**No licence is set yet.** Under copyright law that means all rights are
+reserved: the source is readable here, but nobody may reuse, modify or
+redistribute it until a licence file is added. If you intend others to build
+on this, add one (MIT and Apache-2.0 are the usual choices for a project of
+this kind, and Apache-2.0 additionally grants patent rights).
+
+Third-party components keep their own terms: `sql.js` under
+`deploy/demo/vendor/LICENSE.sql.js`, and the model weights the training
+scripts download under whatever licence their publisher states --
+Qwen2.5-1.5B-Instruct is Apache-2.0, recorded in `training/configs/_model.yaml`.
+
+This repository redistributes no dataset it does not own. See
+[data and privacy](docs/DATA_AND_PRIVACY.md).
+
 ## Files
 
 | File | Role |
@@ -228,6 +286,13 @@ See [`.env.example`](.env.example) for the full list with what each one does.
 - **Time resolver**: "the day before yesterday" resolves to `date(ref,'-2 days')`.
 
 ## Results (qwen2.5:7b)
+
+These were measured against `sales.db`, which this repository no longer ships:
+it was built from a third-party dataset whose licence could not be confirmed
+(see [data and privacy](docs/DATA_AND_PRIVACY.md)). They are therefore figures
+from the project's records, not numbers a reader can re-derive from a clone.
+To reproduce them, download the dataset yourself and rebuild the database as
+that document describes.
 
 - Main set: 38/38. Held-out set (`cases_heldout.json`, reworded twice after seeing results, so no longer blind): 14/14.
 - Fresh set (`cases_heldout2.json`, run once, never tuned): 14/16. Misses: i-11 (answer says "January 2023", check expects "2023-01") and i-12 (model miscalculated 49.7 as 50.0; the verifier refused the number).

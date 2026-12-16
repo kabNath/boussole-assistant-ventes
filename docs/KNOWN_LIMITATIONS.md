@@ -62,11 +62,12 @@ with one shared password. That is a gate, not an identity system.
 
 * **The demonstration dataset is synthetic** and generated from a seed. Its
   figures are not a benchmark of anything.
-* **The original dataset** is the Kaggle `vinothkannaece/sales-dataset`,
-  published under CC0 and described by its author as synthetic. That
-  identification was made by matching columns and values rather than by
-  re-downloading it, so confirm it against the actual download before
-  republishing anything derived from it.
+* **The original dataset is not in this repository.** It was identified as the
+  Kaggle `vinothkannaece/sales-dataset`, described by its author as synthetic,
+  but that page states no licence, so this project has no confirmed right to
+  republish the file. The consequence is concrete: the 14/16 held-out baseline
+  was measured on it and cannot be re-derived from this repository alone. See
+  `DATA_AND_PRIVACY.md`.
 * **`profit` is derived**, from `unit_price`, `unit_cost` and `quantity`. It is
   an estimate, labelled as such throughout, and it is not accounting.
 

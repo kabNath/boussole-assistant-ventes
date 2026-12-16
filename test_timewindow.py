@@ -1,4 +1,25 @@
-"""Unit tests for timewindow.py: expected predicates + execution against sales.db versus the gold SQL."""
+"""Unit tests for timewindow.py: expected predicates + execution against the
+sales database versus the gold SQL.
+
+The database used to be `sales.db`, which is no longer shipped: it was built
+from a third-party dataset whose licence could not be confirmed. The synthetic
+demo database is built here if no database is present, so the test runs on a
+fresh clone with no third-party download."""
+import os
+import subprocess
+import sys
+
+
+def _ensure_database() -> None:
+    if os.environ.get("SALES_DB") or os.path.exists("sales.db"):
+        return
+    if os.path.exists(os.path.join("demo", "demo_sales.db")):
+        return
+    subprocess.run([sys.executable, "cli.py", "demo"], check=True,
+                   capture_output=True)
+
+
+_ensure_database()
 import json
 import sys
 from pathlib import Path

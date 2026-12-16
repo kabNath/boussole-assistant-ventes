@@ -18,7 +18,25 @@ import semantic
 import timewindow
 import verify
 
-DB_PATH = os.environ.get("SALES_DB", "sales.db")
+def _default_db() -> str:
+    """Which database to read when SALES_DB says nothing.
+
+    `sales.db` was the default because it was the file the evaluation
+    baselines were measured on. It is no longer shipped -- the dataset it was
+    built from states no licence, so this project cannot redistribute it (see
+    docs/DATA_AND_PRIVACY.md) -- and a fresh clone would otherwise point at a
+    file that is not there. It is still preferred when a local copy exists, so
+    an existing working tree keeps behaving as it did; otherwise the synthetic
+    demo database is used, which `boussole demo` builds and which the public
+    measurements were taken on.
+    """
+    for candidate in ("sales.db", os.path.join("demo", "demo_sales.db")):
+        if os.path.exists(candidate):
+            return candidate
+    return "sales.db"
+
+
+DB_PATH = os.environ.get("SALES_DB") or _default_db()
 
 # Which database a query reads is per-request, not per-process. A shared
 # deployment lets each visitor pick their own dataset, and assigning to the

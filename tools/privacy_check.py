@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 # Files allowed to be large data files, because they are known synthetic.
-ALLOWED_DATA = {"sales_data.csv", "sales.db", "demo/demo_sales.csv"}
+ALLOWED_DATA = {"demo/demo_sales.csv", "demo/demo_sales_b.csv"}
 MAX_DATA_BYTES = 5 * 1024 * 1024
 
 SECRET_PATTERNS = [
