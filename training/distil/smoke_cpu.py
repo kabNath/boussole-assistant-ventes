@@ -84,6 +84,60 @@ def main() -> int:
     check("and that refusal is distinguishable from the first",
           "different segmentation" in why, why)
 
+    print("\nOutput widths, which are not the tokenizer's length")
+    narrow, wide = tiny(vocab=300), tiny(vocab=320)
+    check("the model's output width is read from the head",
+          OP.output_dim(narrow) == 300 and OP.output_dim(wide) == 320,
+          f"{OP.output_dim(narrow)}, {OP.output_dim(wide)}")
+    # The case this exists for: one tokenizer, two head widths. Qwen2.5-1.5B
+    # emits 151,936 and the 7B emits 152,064 while sharing a tokenizer, so a
+    # check that compares tokenizers alone passes and the KL then compares
+    # tensors of different width.
+    tok300 = Tok(300)
+    ok, why = OP.check_pairing(tok300, tok300, narrow, wide)
+    check("a padding difference is accepted, not refused", ok, why)
+    check("and the message says it is padding and not vocabulary",
+          "padding" in why and "152,064" not in why, why)
+    check("the shared support is the narrower side",
+          OP.common_support(tok300, 300, 320) == 300,
+          str(OP.common_support(tok300, 300, 320)))
+    check("never the wider one", OP.common_support(tok300, 320, 300) == 300)
+    check("and never beyond what the tokenizer defines",
+          OP.common_support(Tok(280), 300, 320) == 280)
+    ok, why = OP.check_pairing(tok300, tok300, tiny(vocab=200), wide)
+    check("a head narrower than its own tokenizer is refused", not ok, why)
+    check("the pairing check says so when the models were not passed",
+          "NOT checked" in OP.check_pairing(tok300, tok300)[1],
+          OP.check_pairing(tok300, tok300)[1])
+
+    print("\nAligning the logits before the KL, not after")
+    s_log = torch.randn(4, 300)
+    t_log = torch.randn(4, 320)
+    a, b = OP.align_logits(s_log, t_log, 300)
+    check("both sides come back the same width", a.shape == b.shape == (4, 300),
+          f"{tuple(a.shape)} {tuple(b.shape)}")
+    mask = torch.ones(4)
+    kl = OP.distillation_loss(s_log.clone().requires_grad_(True), t_log, mask,
+                              n_valid=300)
+    check("a KL across differing widths computes once aligned", float(kl) > 0, str(float(kl)))
+    # Cutting before the softmax renormalises; cutting after would leave two
+    # vectors that no longer sum to one.
+    cut_first = torch.softmax(t_log[..., :300], dim=-1).sum(-1)
+    check("the aligned teacher distribution sums to one",
+          bool(torch.allclose(cut_first, torch.ones(4), atol=1e-5)), str(cut_first[:2]))
+    cut_after = torch.softmax(t_log, dim=-1)[..., :300].sum(-1)
+    check("whereas cutting after the softmax would not",
+          not bool(torch.allclose(cut_after, torch.ones(4), atol=1e-3)), str(cut_after[:2]))
+    mass = OP.mass_outside_support(t_log, 300)
+    check("the discarded teacher mass is measured, not assumed away",
+          0.0 < mass < 1.0, str(mass))
+    check("and is zero when the widths already match",
+          OP.mass_outside_support(s_log, 300) == 0.0)
+    ident = torch.randn(4, 320)
+    check("a teacher identical to the student still costs nothing after alignment",
+          abs(float(OP.distillation_loss(ident[..., :300].clone().requires_grad_(True),
+                                         ident, mask, n_valid=300))) < 1e-5)
+
     print("\nThe loss")
     torch.manual_seed(0)
     span, vocab = 6, 40
@@ -128,8 +182,10 @@ def main() -> int:
                      "temperature": 1.0, "sample_temperature": 1.0}}
     result = OP.step_on_policy(student, teacher, tok, "total sales by region", cfg, "cpu")
     check("an on-policy step produces a loss", result is not None)
-    loss, n_tokens = result
+    loss, n_tokens, discarded = result
     check("over the tokens the student generated", n_tokens > 0, f"{n_tokens}")
+    check("and reports what the support cut discarded", discarded == 0.0,
+          f"{discarded} (identical widths here, so nothing is cut)")
     check("the loss carries a gradient", loss.requires_grad)
 
     print("\nThe gradient reaches the student and never the teacher")
@@ -157,6 +213,80 @@ def main() -> int:
           "teacher.generate" in Path(OP.__file__).read_text(encoding="utf-8"))
     check("the two modes are separate functions, not a flag inside one",
           hasattr(OP, "step_on_policy") and hasattr(OP, "step_supervised"))
+
+    print("\nThe teacher has to be measurably better than the student")
+    import json as _json
+    import tempfile as _tf
+    tmpdir = Path(_tf.mkdtemp())
+
+    def _report(path: Path, correct: list[bool]):
+        path.write_text(_json.dumps({"system": path.stem, "per_item": [
+            {"id": f"i{j}", "sql_correct": c} for j, c in enumerate(correct)]}),
+            encoding="utf-8")
+        return path
+
+    # The real case: the 7B base scored 19.67% and the 1.5B student 67.21%.
+    worse = _report(tmpdir / "worse.json", [True] * 20 + [False] * 80)
+    better = _report(tmpdir / "better.json", [True] * 67 + [False] * 33)
+    good, why, facts = OP.teacher_is_worth_distilling(worse, better)
+    check("a teacher worse than the student is refused", not good, why)
+    check("and the refusal states the gap", "points" in why and facts["gap_points"] < 0,
+          f"{facts.get('gap_points')}")
+    check("and says what distilling would do",
+          "worse" in why, why)
+    good, why, _f = OP.teacher_is_worth_distilling(better, worse)
+    check("a clearly better teacher is accepted", good, why)
+    # Better, but not by enough, and better but not measurably: two different
+    # refusals, because they call for different responses.
+    close = _report(tmpdir / "close.json", [True] * 69 + [False] * 31)
+    good, why, _f = OP.teacher_is_worth_distilling(close, better)
+    check("a teacher ahead by less than the margin is refused", not good, why)
+    # A real lead on too few discordant pairs to establish it. The first
+    # version of this check used a 7-point lead on 100 items, which is
+    # significant at p = 0.0156 -- the fixture disagreed with the claim, and
+    # the fixture was wrong. Twelve items with one discordant pair cannot
+    # reach p < 0.05 on any split.
+    few_a = _report(tmpdir / "few_a.json", [True] * 11 + [False])
+    few_b = _report(tmpdir / "few_b.json", [True] * 10 + [False] * 2)
+    good, why, facts = OP.teacher_is_worth_distilling(few_a, few_b, margin_points=1.0)
+    check("a lead the paired test cannot establish is refused too",
+          not good and "cannot establish" in why, f"{why} :: {facts.get('discordant')}")
+    good, why, _f = OP.teacher_is_worth_distilling(
+        _report(tmpdir / "empty.json", []), better)
+    check("reports with no shared items are refused, not treated as a pass", not good, why)
+
+    print("\nThe student adapter is loaded, not replaced")
+    src = Path(OP.__file__).read_text(encoding="utf-8")
+    check("the adapter is attached with from_pretrained",
+          "PeftModel.from_pretrained(student" in src)
+    # `load_adapter` is still used to restore a checkpoint, which is a
+    # different operation; what must not happen is attaching a fresh adapter
+    # and then loading weights into it, which silently drops the saved rank.
+    attach = src[src.index("adapter_from = cfg"):src.index("# A 4-bit model is already")]
+    check("and not by attaching a fresh adapter then loading into it",
+          "load_adapter(" not in attach and "get_peft_model" in attach, attach[:120])
+    # The comment above the attach mentions get_peft_model, so an index
+    # comparison picks up the comment rather than the call. Match the call.
+    check("get_peft_model is reached only when no adapter was given",
+          attach.index("get_peft_model(student") > attach.rindex("else:"),
+          f"call at {attach.index('get_peft_model(student')}, "
+          f"else at {attach.rindex('else:')}")
+    check("the saved rank wins over the config's",
+          "the saved rank wins" in src)
+    check("a quantised base is prepared before training over it",
+          "prepare_model_for_kbit_training" in src)
+    check("the KV cache is off during training", "use_cache = False" in src)
+    check("a 4-bit model is not moved with .to(device)",
+          'is_loaded_in_4bit' in src)
+    check("an unpinned teacher revision is refused",
+          "refusing to load" in src)
+
+    print("\nPrompts come from one place")
+    check("distillation reads the stored prompts rather than rebuilding them",
+          "rebuilding would be a second implementation" in src
+          or "read rather than rebuilt" in src)
+    check("and a record without one is a stated error, not a silent skip",
+          "carry no `prompt` field" in src)
 
     print("\nThe VRAM estimate refuses what will not fit")
     small = {"student": {"params_billion": 1.5, "load_in_4bit": True, "vocab": 151936,

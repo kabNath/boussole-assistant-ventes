@@ -92,13 +92,78 @@ def vocab_of(tokenizer) -> int:
     return len(tokenizer) if hasattr(tokenizer, "__len__") else tokenizer.vocab_size
 
 
-def check_pairing(student_tok, teacher_tok) -> tuple[bool, str]:
+def output_dim(model) -> int:
+    """The model's actual output width, which is not the tokenizer's length.
+
+    This distinction is the whole reason the first version of the pairing
+    check was wrong. Qwen2.5-1.5B-Instruct and Qwen2.5-7B-Instruct share one
+    tokenizer, so comparing `len(tokenizer)` says they agree -- and their
+    output heads are 151,936 and 152,064 wide. Both are padded past the last
+    real token for alignment, by different amounts. A KL computed over the raw
+    logits compares tensors of different width: at best it raises, at worst a
+    broadcast quietly pairs token i of one with token i of the other past the
+    point where that correspondence holds.
+    """
+    for attr in ("lm_head", "get_output_embeddings"):
+        head = getattr(model, attr, None)
+        if callable(head) and attr == "get_output_embeddings":
+            head = head()
+        if head is not None and hasattr(head, "out_features"):
+            return int(head.out_features)
+        if head is not None and hasattr(head, "weight"):
+            return int(head.weight.shape[0])
+    cfg = getattr(model, "config", None)
+    if cfg is not None and getattr(cfg, "vocab_size", None):
+        return int(cfg.vocab_size)
+    raise ValueError("cannot determine the model's output width")
+
+
+def common_support(student_tok, student_dim: int, teacher_dim: int) -> int:
+    """How many leading logits the two models can be compared over.
+
+    The tokenizer's length is the number of tokens that mean anything; every
+    position past it is padding whose weights were never trained toward a
+    symbol. So the comparable support is the tokenizer's length, bounded by
+    whichever head is narrower -- never the wider head, and never the
+    difference split between them.
+    """
+    return min(vocab_of(student_tok), student_dim, teacher_dim)
+
+
+def align_logits(student_logits, teacher_logits, n_valid: int):
+    """Both tensors cut to the shared support, so the KL is over one alphabet.
+
+    Cutting and then taking log_softmax renormalises each distribution over
+    the support that remains, which is the correct handling: the alternative,
+    normalising over the full head and then cutting, leaves two distributions
+    that no longer sum to one and a divergence that is not one.
+    """
+    return student_logits[..., :n_valid], teacher_logits[..., :n_valid]
+
+
+def mass_outside_support(teacher_logits, n_valid: int) -> float:
+    """How much probability the teacher put where the student cannot follow.
+
+    Truncating to the shared support discards this mass, and renormalising
+    redistributes it. If it is tiny the alignment costs nothing; if it is not,
+    the KL is being computed against a reshaped teacher and that has to be
+    known rather than discovered later. Reported, never silently accepted.
+    """
+    import torch
+    if teacher_logits.shape[-1] <= n_valid:
+        return 0.0
+    probs = torch.softmax(teacher_logits.float(), dim=-1)
+    return float(probs[..., n_valid:].sum(-1).mean())
+
+
+def check_pairing(student_tok, teacher_tok, student_model=None, teacher_model=None
+                  ) -> tuple[bool, str]:
     """Whether a token-level signal between these two is even defined.
 
-    Compares the vocabularies and a few round-trips. A mismatch is not
-    something to work around with a mapping table: the resulting KL would be
-    between distributions over different symbols, which is not a divergence at
-    all.
+    Checks three things, in order of how quietly they fail: that the
+    tokenizers define the same symbols, that they segment text identically,
+    and -- the one the first version missed -- what width each MODEL actually
+    emits.
     """
     sv, tv = vocab_of(student_tok), vocab_of(teacher_tok)
     if sv != tv:
@@ -113,7 +178,23 @@ def check_pairing(student_tok, teacher_tok) -> tuple[bool, str]:
             return False, (f"the two tokenizers disagree on {text[:40]!r}: same vocabulary "
                            f"size, different segmentation. Token-level KL would compare "
                            f"distributions over tokens that do not correspond.")
-    return True, f"tokenizers agree, vocabulary {sv}"
+    if student_model is None or teacher_model is None:
+        return True, (f"tokenizers agree, vocabulary {sv}. The models' output widths were "
+                      f"NOT checked -- pass both models to check that.")
+
+    sd, td = output_dim(student_model), output_dim(teacher_model)
+    n_valid = common_support(student_tok, sd, td)
+    if n_valid < sv * 0.98:
+        return False, (f"the shared support is only {n_valid} of {sv} tokens: one of these "
+                       f"heads is narrower than the tokenizer it was trained with, which "
+                       f"is not a padding difference.")
+    detail = (f"tokenizers agree, vocabulary {sv}; output widths student {sd}, "
+              f"teacher {td}; comparing the leading {n_valid} logits")
+    if sd != td:
+        detail += (f". The {abs(sd - td)}-column difference is head padding past the last "
+                   f"real token, not extra vocabulary, so it is cut from both sides rather "
+                   f"than mapped")
+    return True, detail
 
 
 def estimate_vram_gb(cfg: dict) -> dict:
@@ -143,10 +224,70 @@ def estimate_vram_gb(cfg: dict) -> dict:
                           f"vocabulary {vocab}, one sequence at a time"}
 
 
+# ------------------------------------------------- is the teacher any good?
+
+def teacher_is_worth_distilling(teacher_report: str | Path, student_report: str | Path,
+                                margin_points: float = 5.0) -> tuple[bool, str, dict]:
+    """Refuses to distil from a teacher that does not beat the student.
+
+    This gate exists because the assumption it tests turned out false here. On
+    122 validation items, Qwen2.5-7B with no fine-tuning scored 19.67% SQL
+    accuracy; the fine-tuned 1.5B student scored 67.21%. Distilling the
+    student towards that teacher would teach it to be worse, and every
+    mechanical check in this file -- tokenizers, supports, gradients, memory
+    -- would have passed while it happened. "Bigger model, better teacher" is
+    a hypothesis, and on a task the student was fine-tuned for and the teacher
+    was not, it is usually wrong.
+
+    The comparison is paired on the items both answered, and the margin has to
+    clear `margin_points` AND be significant. A teacher that is better but not
+    measurably so is not worth the cost of holding it in memory.
+    """
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT / "training" / "eval"))
+    import evaluate as EV
+
+    t = json.loads(Path(teacher_report).read_text(encoding="utf-8"))
+    st = json.loads(Path(student_report).read_text(encoding="utf-8"))
+    tp = {x["id"]: bool(x.get("sql_correct")) for x in t["per_item"]
+          if x.get("sql_correct") is not None}
+    sp = {x["id"]: bool(x.get("sql_correct")) for x in st["per_item"]
+          if x.get("sql_correct") is not None}
+    common = sorted(set(tp) & set(sp))
+    if not common:
+        return False, "the two reports share no items, so nothing can be compared", {}
+    t_rate = sum(tp[i] for i in common) / len(common)
+    s_rate = sum(sp[i] for i in common) / len(common)
+    teacher_only = sum(1 for i in common if tp[i] and not sp[i])
+    student_only = sum(1 for i in common if sp[i] and not tp[i])
+    pv = EV.mcnemar_exact(teacher_only, student_only)
+    lo, hi = EV.diff_ci(teacher_only, student_only, len(common))
+    gap = 100 * (t_rate - s_rate)
+    facts = {"items": len(common),
+             "teacher_accuracy": round(t_rate, 4), "student_accuracy": round(s_rate, 4),
+             "gap_points": round(gap, 2),
+             "discordant": {"teacher_only": teacher_only, "student_only": student_only},
+             "p_exact": pv, "ci95_points": [round(100 * lo, 1), round(100 * hi, 1)],
+             "teacher_report": str(teacher_report), "student_report": str(student_report)}
+    if gap < margin_points:
+        return False, (f"the teacher scores {100*t_rate:.2f}% and the student "
+                       f"{100*s_rate:.2f}% on {len(common)} shared items -- a gap of "
+                       f"{gap:+.2f} points, under the {margin_points:.0f} required. "
+                       f"Distilling towards it would teach the student to be worse."), facts
+    if pv >= 0.05:
+        return False, (f"the teacher leads by {gap:+.2f} points but the paired test cannot "
+                       f"establish it (p = {pv:.3f}, 95% CI [{100*lo:+.1f}, {100*hi:+.1f}] "
+                       f"points on {teacher_only}/{student_only} discordant pairs). An "
+                       f"unmeasured advantage does not justify holding a second model in "
+                       f"memory."), facts
+    return True, (f"the teacher leads by {gap:+.2f} points, p = {pv:.4f}, 95% CI "
+                  f"[{100*lo:+.1f}, {100*hi:+.1f}] on {len(common)} shared items"), facts
+
+
 # ---------------------------------------------------------------- the loss
 
 def distillation_loss(student_logits, teacher_logits, mask, direction: str = "reverse",
-                      temperature: float = 1.0):
+                      temperature: float = 1.0, n_valid: int | None = None):
     """KL between the two distributions, over the student's own tokens.
 
     `reverse` is KL(student || teacher): mode-seeking, so the student commits
@@ -159,6 +300,13 @@ def distillation_loss(student_logits, teacher_logits, mask, direction: str = "re
     student to imitate the teacher's view of the environment's own words.
     """
     t = max(1e-6, temperature)
+    # Cut to the shared support BEFORE the softmax, so each distribution is
+    # normalised over the alphabet it is actually compared on. Normalising
+    # first and cutting afterwards leaves two vectors that no longer sum to
+    # one, and a divergence between them is not a divergence.
+    if n_valid is None:
+        n_valid = min(student_logits.shape[-1], teacher_logits.shape[-1])
+    student_logits, teacher_logits = align_logits(student_logits, teacher_logits, n_valid)
     s_log = F.log_softmax(student_logits.float() / t, dim=-1)
     t_log = F.log_softmax(teacher_logits.float() / t, dim=-1)
     if direction == "forward":
@@ -219,7 +367,8 @@ def generate_on_policy(student, tok, prompt: str, cfg: dict, device: str):
     return out[0], n_prompt
 
 
-def step_on_policy(student, teacher, tok, prompt: str, cfg: dict, device: str):
+def step_on_policy(student, teacher, tok, prompt: str, cfg: dict, device: str,
+                   n_valid: int | None = None):
     ids, n_prompt = generate_on_policy(student, tok, prompt, cfg, device)
     if ids.shape[0] <= n_prompt:
         return None
@@ -232,11 +381,17 @@ def step_on_policy(student, teacher, tok, prompt: str, cfg: dict, device: str):
         t_logits = teacher(input_ids=batch).logits[0, :-1]
     loss = distillation_loss(s_logits, t_logits, mask,
                              direction=cfg["train"].get("direction", "reverse"),
-                             temperature=cfg["train"].get("temperature", 1.0))
-    return loss, int(mask.sum().item())
+                             temperature=cfg["train"].get("temperature", 1.0),
+                             n_valid=n_valid)
+    discarded = 0.0
+    if n_valid is not None:
+        with torch.no_grad():
+            discarded = mass_outside_support(t_logits[mask.bool()], n_valid)
+    return loss, int(mask.sum().item()), discarded
 
 
-def step_supervised(student, teacher, tok, prompt: str, cfg: dict, device: str):
+def step_supervised(student, teacher, tok, prompt: str, cfg: dict, device: str,
+                    n_valid: int | None = None):
     """The baseline: cross-entropy on text the TEACHER generated.
 
     Kept so the on-policy result has something to be compared against. The
@@ -255,7 +410,10 @@ def step_supervised(student, teacher, tok, prompt: str, cfg: dict, device: str):
     labels = out.clone()
     labels[:, :n_prompt] = -100            # the prompt is not a target
     loss = student(input_ids=out, labels=labels).loss
-    return loss, int((labels != -100).sum().item())
+    # No support question here: cross-entropy indexes the target token, it does
+    # not compare two distributions. Returned as 0.0 so both modes have one
+    # shape and the caller needs no branch.
+    return loss, int((labels != -100).sum().item()), 0.0
 
 
 def save_checkpoint(path: Path, model, optimiser, state: dict) -> None:
@@ -267,14 +425,37 @@ def save_checkpoint(path: Path, model, optimiser, state: dict) -> None:
 
 
 def load_prompts(cfg: dict) -> list[str]:
-    import format as FMT  # training/sft/format.py: the same prompt the SFT run used
+    """The prompts the SFT run was trained on, read rather than rebuilt.
+
+    The stored `prompt` field is exactly what `format.to_example` produced
+    when the dataset was built, so reading it is what keeps SFT, distillation
+    and evaluation on one format. Rebuilding would be a second implementation
+    of the same thing and a place for them to drift.
+
+    The previous fallback called `FMT.to_example(rec)` with one argument when
+    `to_example` takes two, so it would have raised rather than rebuilt
+    anything. It never fired, because the SFT dataset stores its prompts --
+    which made it a landmine rather than a bug. A record without a prompt is
+    now a stated error.
+    """
     data = ROOT / cfg["data"]["dir"] / f"{cfg['data'].get('split', 'train')}.jsonl"
-    prompts = []
+    prompts, missing = [], 0
     for line in data.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         rec = json.loads(line)
-        prompts.append(rec.get("prompt") or FMT.to_example(rec)["prompt"])
+        prompt = rec.get("prompt")
+        if not prompt:
+            missing += 1
+            continue
+        prompts.append(prompt)
+    if missing:
+        raise SystemExit(
+            f"{missing} record(s) in {data} carry no `prompt` field. Distillation must use "
+            f"the same prompts the policy was trained and is evaluated on; rebuild the "
+            f"dataset with training/sft/prepare.py rather than reconstructing them here.")
+    if not prompts:
+        raise SystemExit(f"no prompts in {data}; run training/sft/prepare.py")
     return prompts
 
 
@@ -286,6 +467,10 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true",
                     help="check feasibility and the VRAM estimate; load no weights")
     ap.add_argument("--resume")
+    ap.add_argument("--ignore-teacher-quality", action="store_true",
+                    help="distil even when the teacher does not measurably beat the "
+                         "student. Recorded in the run log, because a result produced "
+                         "this way has to say so.")
     args = ap.parse_args()
 
     import yaml
@@ -312,32 +497,88 @@ def main() -> int:
               f"treat a figure close to the budget as over it.", file=sys.stderr)
         return 1
 
+    # The teacher's measured quality, before anything is loaded.
+    gate = cfg["teacher"].get("quality_gate") or {}
+    t_rep, s_rep = gate.get("teacher_report"), gate.get("student_report")
+    if t_rep and s_rep and Path(t_rep).is_file() and Path(s_rep).is_file():
+        good, why, facts = teacher_is_worth_distilling(
+            t_rep, s_rep, float(gate.get("margin_points", 5.0)))
+        print(f"\nteacher quality: {why}")
+        if not good and not args.ignore_teacher_quality:
+            print("\nrefusing to distil. Pass --ignore-teacher-quality to override, and "
+                  "say in the write-up that you did.", file=sys.stderr)
+            return 1
+    elif t_rep or s_rep:
+        print(f"\nteacher quality: NOT CHECKED -- {t_rep} or {s_rep} is missing. "
+              f"Measure the teacher on the validation split first; a larger model is "
+              f"not automatically a better teacher, and here the 7B base scored 19.67% "
+              f"against the 1.5B student's 67.21%.")
+    else:
+        print("\nteacher quality: no gate configured. Set teacher.quality_gate so this "
+              "run cannot distil towards a worse model unnoticed.")
+
     if args.dry_run:
         print(f"\ndry run: nothing was loaded and nothing was trained "
               f"(mode {args.mode}, teacher {cfg['teacher']['id']})")
         return 0
 
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     student, s_tok = load_model(cfg["student"], device, trainable=True)
     teacher, t_tok = load_model(cfg["teacher"], device, trainable=False)
 
-    ok, why = check_pairing(s_tok, t_tok)
-    print(f"\ntokenizer pairing: {why}")
+    # The pairing check now sees the MODELS, not only the tokenizers: these
+    # two share a tokenizer and emit heads of different width.
+    ok, why = check_pairing(s_tok, t_tok, student, teacher)
+    print(f"\npairing: {why}")
     if not ok:
         return 1
+    n_valid = common_support(s_tok, output_dim(student), output_dim(teacher))
 
-    lora = cfg["lora"]
-    student = get_peft_model(student, LoraConfig(
-        r=lora["r"], lora_alpha=lora["alpha"], lora_dropout=lora.get("dropout", 0.05),
-        target_modules=lora["targets"], task_type="CAUSAL_LM"))
-    if cfg["student"].get("adapter_from"):
-        student.load_adapter(cfg["student"]["adapter_from"], adapter_name="default",
-                             is_trainable=True)
-    student.to(device)
-    teacher.to(device)
+    # A quantised base has to be prepared before an adapter is trained over
+    # it: without it the inputs do not require grad under gradient
+    # checkpointing and the backward pass produces no adapter gradient at all,
+    # silently. This is the same defect the SFT patch fixed.
+    if cfg["student"].get("load_in_4bit"):
+        student = prepare_model_for_kbit_training(
+            student, use_gradient_checkpointing=True,
+            gradient_checkpointing_kwargs={"use_reentrant": False})
+
+    adapter_from = cfg["student"].get("adapter_from")
+    if adapter_from:
+        # from_pretrained, not get_peft_model followed by load_adapter. The
+        # second form attaches a NEW adapter at this config's rank and then
+        # loads weights into it, so a rank-32 adapter arriving at a rank-16
+        # config is silently discarded -- the defect found in the GRPO trainer
+        # and again in the SFT trainer. Here the rank comes from the saved
+        # adapter and this config's `lora.r` is ignored.
+        src = Path(adapter_from)
+        if not src.is_dir():
+            raise SystemExit(f"student.adapter_from does not exist: {src}. Distillation "
+                             f"starts from a trained policy; train it first.")
+        student = PeftModel.from_pretrained(student, str(src), is_trainable=True)
+        saved_rank = student.peft_config["default"].r
+        print(f"student adapter: {src}, rank {saved_rank}")
+        if saved_rank != cfg["lora"]["r"]:
+            print(f"  (this config says rank {cfg['lora']['r']}; the saved rank wins, "
+                  f"because changing it would mean discarding the adapter)")
+    else:
+        lora = cfg["lora"]
+        student = get_peft_model(student, LoraConfig(
+            r=lora["r"], lora_alpha=lora["alpha"], lora_dropout=lora.get("dropout", 0.05),
+            target_modules=lora["targets"], task_type="CAUSAL_LM"))
+
+    # A 4-bit model is already placed by its quantisation config; moving it
+    # raises.
+    if not getattr(student, "is_loaded_in_4bit", False):
+        student.to(device)
+    if not getattr(teacher, "is_loaded_in_4bit", False):
+        teacher.to(device)
+    student.config.use_cache = False
 
     params = [p for p in student.parameters() if p.requires_grad]
     print(f"trainable parameters: {sum(p.numel() for p in params):,}")
+    if not params:
+        raise SystemExit("no trainable parameters: the adapter did not attach")
     optimiser = torch.optim.AdamW(params, lr=float(cfg["train"]["lr"]))
     state = {"step": 0}
     if args.resume:
@@ -350,6 +591,11 @@ def main() -> int:
         print(f"resumed at step {state['step']}")
 
     prompts = load_prompts(cfg)
+    # Both modes must traverse the same prompts in the same order, or the
+    # comparison between them is partly a comparison between two samples of
+    # the data. The seed comes from the config, not from the mode.
+    import random as _random
+    _random.Random(int(cfg["train"].get("seed", 20261216))).shuffle(prompts)
     out = Path(cfg["output_dir"])
     out.mkdir(parents=True, exist_ok=True)
     log = (out / "train_log.jsonl").open("a", encoding="utf-8")
@@ -357,14 +603,19 @@ def main() -> int:
     accum = int(cfg["train"].get("grad_accum", 1))
     fn = step_on_policy if args.mode == "on_policy" else step_supervised
 
+    # What each mode costs, so "on-policy is better" can be weighed against
+    # what it took. Generation differs between them -- the student generates
+    # in one, the teacher in the other -- so tokens and seconds are not
+    # expected to match, and that is the point of recording them.
+    spend = {"tokens": 0, "forward_passes": 0, "updates": 0}
     began = time.monotonic()
     optimiser.zero_grad(set_to_none=True)
     for step in range(state["step"], steps):
         prompt = prompts[step % len(prompts)]
-        result = fn(student, teacher, s_tok, prompt, cfg, device)
+        result = fn(student, teacher, s_tok, prompt, cfg, device, n_valid)
         if result is None:
             continue
-        loss, n_tokens = result
+        loss, n_tokens, discarded = result
         (loss / accum).backward()
         if (step + 1) % accum == 0:
             gn = torch.nn.utils.clip_grad_norm_(params, float(cfg["train"].get("clip", 1.0)))
@@ -373,8 +624,18 @@ def main() -> int:
         else:
             gn = torch.tensor(0.0)
         state["step"] = step + 1
+        spend["tokens"] += n_tokens
+        # On-policy: one student generation, one student forward, one teacher
+        # forward. Supervised: one teacher generation, one student forward.
+        spend["forward_passes"] += 3 if args.mode == "on_policy" else 2
+        spend["updates"] += 1 if (step + 1) % accum == 0 else 0
         rec = {"step": step, "mode": args.mode, "loss": float(loss.detach()),
                "tokens": n_tokens, "grad_norm": float(gn),
+               # How much teacher probability the support cut discarded. Small
+               # means the alignment is free; large means the KL is against a
+               # reshaped teacher, and that belongs in the record.
+               "teacher_mass_outside_support": round(discarded, 6),
+               "ignored_teacher_quality": bool(args.ignore_teacher_quality),
                "seconds": round(time.monotonic() - began, 1)}
         log.write(json.dumps(rec) + "\n")
         log.flush()
@@ -383,8 +644,22 @@ def main() -> int:
             save_checkpoint(out / f"checkpoint-{step + 1}", student, optimiser, state)
 
     save_checkpoint(out / "final", student, optimiser, state)
+    elapsed = time.monotonic() - began
+    summary = {"mode": args.mode, "steps": state["step"], "seconds": round(elapsed, 1),
+               "spend": spend, "n_valid_support": n_valid,
+               "teacher": cfg["teacher"]["id"], "student_adapter": adapter_from,
+               "ignored_teacher_quality": bool(args.ignore_teacher_quality),
+               "prompt_order_seed": int(cfg["train"].get("seed", 20261216)),
+               "comparable_with": ("the other mode run from this same config and seed: "
+                                   "same prompts, same order, same step count. Tokens and "
+                                   "forward passes differ by construction and are recorded "
+                                   "rather than matched.")}
+    (out / f"summary_{args.mode}.json").write_text(json.dumps(summary, indent=2) + "\n",
+                                                   encoding="utf-8")
     log.close()
-    print(f"done: {state['step']} steps in {time.monotonic() - began:.0f}s")
+    print(f"done: {state['step']} steps in {elapsed:.0f}s")
+    print(f"  spend: {spend}")
+    print(f"  summary written to {out / f'summary_{args.mode}.json'}")
     return 0
 
 
