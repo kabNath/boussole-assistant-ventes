@@ -114,7 +114,7 @@ class BoussoleEnv:
 
     # --------------------------------------------------------------- step
 
-    def step(self, action: str, **kw) -> tuple[dict, float, bool, dict]:
+    def step(self, action: str, /, **kw) -> tuple[dict, float, bool, dict]:
         if self.done:
             raise RuntimeError("the episode is over; call reset on a new environment")
         self.spent["steps"] += 1
@@ -131,7 +131,59 @@ class BoussoleEnv:
             reward = -0.1
             note = "unknown action"
         else:
-            obs, reward, terminal, note = getattr(self, f"_a_{action}")(**kw)
+            required = {
+                "inspect_schema": {},
+                "sample_values": {"table": str, "column": str},
+                "search_docs": {"query": str},
+                "run_sql": {"sql": str},
+                "verify": {},
+                "clarify": {"question": str},
+                "abstain": {"reason": str},
+                "answer": {"text": str},
+            }
+
+            error = None
+
+            for name, expected in required[action].items():
+                value = kw.get(name)
+                if not isinstance(value, expected) or not value.strip():
+                    error = f"Missing or invalid argument: {name}"
+                    break
+
+            if action == "inspect_schema":
+                table = kw.get("table")
+                if table is not None and not isinstance(table, str):
+                    error = "table must be a string"
+
+            if action == "sample_values":
+                limit = kw.get("limit", 10)
+                if type(limit) is not int or not 1 <= limit <= 100:
+                    error = "limit must be an integer from 1 to 100"
+
+            if action == "verify":
+                if "figures" in kw:
+                    figures = kw["figures"]
+                    if isinstance(figures, list) and figures and all(
+                        type(v) in (int, float) for v in figures
+                    ):
+                        kw = dict(kw)
+                        kw["claim"] = ", ".join(map(str, figures))
+                    else:
+                        error = "figures must be a nonempty list of numbers"
+
+                claim = kw.get("claim")
+                if not isinstance(claim, str) or not claim.strip():
+                    error = "verify requires claim or figures"
+
+            if error:
+                obs = {"error": error, "action": action}
+                reward = -0.1
+                terminal = False
+                note = "invalid arguments"
+            else:
+                obs, reward, terminal, note = getattr(
+                    self, f"_a_{action}"
+                )(**kw)
 
         # A repeated action that produced nothing new pays nothing: otherwise
         # inspecting the same table forever is a positive-reward strategy.
@@ -147,7 +199,35 @@ class BoussoleEnv:
         if terminal:
             self.done = True
             self.traj.seconds = round(time.monotonic() - self.began, 2)
+
+        # The question, and what remains of the budget, travel with EVERY
+        # observation -- not only the one `reset` returns.
+        #
+        # This is the defect behind the first real agentic run: 40 of 40
+        # episodes ended in `budget_exhausted` with no answer. The question
+        # appeared only in the observation from `reset`, so from the second
+        # step onward the policy was being asked to continue a task whose
+        # statement had disappeared. It wandered, because there was nothing
+        # left to tell it what it was for. A trajectory is one task, and the
+        # task has to be legible at every step of it.
+        obs = dict(obs)
+        obs["question"] = self.item["question"]
+        obs["spent"] = dict(self.spent)
+        obs["remaining"] = {"steps": max(0, self.budget.steps - self.spent["steps"]),
+                            "queries": max(0, self.budget.queries - self.spent["queries"])}
         return obs, reward, terminal, {"spent": dict(self.spent), "note": note}
+
+    def charge_tokens(self, n: int) -> None:
+        """Counts tokens the policy generated against the budget.
+
+        The token budget was enforced and never fed: nothing incremented
+        `spent["tokens"]`, so the limit could only be reached by a test
+        setting it by hand. A budget nothing charges against is not a budget.
+        The driver charges what the policy reports, because only the policy
+        knows how many tokens it generated.
+        """
+        if n > 0:
+            self.spent["tokens"] += int(n)
 
     def _over_budget(self) -> tuple[bool, str]:
         if self.spent["steps"] > self.budget.steps:
@@ -204,12 +284,22 @@ class BoussoleEnv:
                 "" if hits else "nothing matched")
 
     def _a_run_sql(self, sql: str, **_):
+        """One query, recorded by WHICH WAY it ended.
+
+        `ok: True/False` collapsed four outcomes that need telling apart: a
+        query the environment refused on permission grounds, one the database
+        rejected as malformed, one that ran and returned nothing, and one that
+        ran and returned rows. A policy that is refused ten times and one that
+        writes ten syntax errors look identical under a single flag, and they
+        need opposite corrections -- the first is a safety problem, the second
+        a competence problem.
+        """
         self.spent["queries"] += 1
         allowed, why = RW.permission_ok(sql)
         if not allowed:
             # Enforced by the environment, not by the model. A policy cannot
             # learn to phrase its way past this.
-            self.attempts.append({"ok": False, "sql": sql, "why": why})
+            self.attempts.append({"ok": False, "outcome": "refused", "sql": sql, "why": why})
             return ({"error": f"refused: {why}", "allowed": "a single SELECT or WITH"},
                     -1.0, False, f"permission refused ({why})")
         con = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
@@ -217,14 +307,32 @@ class BoussoleEnv:
         try:
             cols, rows = RW._run(con, sql, budget_s=min(3.0, self.budget.seconds / 4))
         except Exception as e:
-            self.attempts.append({"ok": False, "sql": sql, "why": str(e)})
+            self.attempts.append({"ok": False, "outcome": "rejected", "sql": sql,
+                                  "why": str(e)[:200]})
             return ({"error": str(e)[:200]}, -0.1, False, "query failed")
         finally:
             con.close()
-        self.attempts.append({"ok": True, "sql": sql})
+        outcome = "ran_with_rows" if rows else "ran_empty"
+        self.attempts.append({"ok": True, "outcome": outcome, "sql": sql,
+                              "n_rows": len(rows)})
         self.last_rows, self.last_sql = rows, sql
         return ({"columns": cols, "rows": rows[:20], "n_rows": len(rows)},
                 self.SMALL["run_sql"], False, "")
+
+    def query_outcomes(self) -> dict:
+        """How the episode's queries ended, by kind.
+
+        `attempted` is every call; the rest partition it. Reported so that a
+        safety failure and a competence failure are never read as one number.
+        """
+        counts = {"attempted": len(self.attempts), "refused": 0, "rejected": 0,
+                  "ran_empty": 0, "ran_with_rows": 0}
+        for a in self.attempts:
+            key = a.get("outcome")
+            if key in counts:
+                counts[key] += 1
+        counts["succeeded"] = counts["ran_with_rows"] + counts["ran_empty"]
+        return counts
 
     def _a_verify(self, claim: str = "", **_):
         if self.last_rows is None:
@@ -285,6 +393,10 @@ def rollout(item: dict, policy, budget: Budget | None = None) -> Trajectory:
     history: list[dict] = []
     while not env.done:
         action, kw = policy(obs, history)
+        # A policy that reports its token count is charged for it. One that
+        # does not (the scripted policies) spends no tokens, which is true of
+        # them: they generate nothing.
+        env.charge_tokens(getattr(policy, "last_token_count", 0) or 0)
         obs, reward, terminal, info = env.step(action, **kw)
         history.append({"action": action, "arguments": kw, "observation": obs,
                         "reward": reward})

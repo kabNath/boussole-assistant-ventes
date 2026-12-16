@@ -142,11 +142,51 @@ def policy_repairs(obs, history):
 # The repairing policy needs the database it is acting against, which the
 # environment holds and the (obs, history) contract does not carry.
 _current_db: list[str | None] = [None]
+_current_gold: list[str | None] = [None]
+
+
+def policy_oracle(obs, history):
+    """Runs the gold query through the tools, then answers with its rows.
+
+    A diagnostic, not a baseline: it has the answer. It exists to settle
+    whether the environment can award a correct answer AT ALL.
+
+    The question was live: the scripted policy scored 0% final-answer accuracy
+    even though it executed queries, and two readings fit that. Either the
+    environment's terminal reward and its correctness check are broken, or the
+    scripted policy is simply answering the wrong question. If this policy
+    scores 100%, the second reading is the true one and the environment is
+    sound. If it does not, the fault is in the environment and no amount of
+    policy training would have shown it.
+    """
+    n = len(history)
+    gold = _current_gold[0]
+    if not gold:
+        return "abstain", {"reason": "no gold query for this item"}
+    if n == 0:
+        return "inspect_schema", {}
+    if n == 1:
+        return "run_sql", {"sql": gold}
+    rows = None
+    for h in reversed(history):
+        if h.get("action") == "run_sql" and isinstance(h.get("observation"), dict):
+            rows = h["observation"].get("rows")
+            if rows is not None:
+                break
+    if rows is None:
+        return "abstain", {"reason": "the gold query returned nothing readable"}
+    figures = [v for row in rows[:3] for v in row
+               if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    if n == 2 and figures:
+        return "verify", {"figures": figures[:3]}
+    return "answer", {"text": "The figures are " + ", ".join(str(f) for f in figures[:6]) + ".",
+                      "sql": gold}
 
 
 BASELINES = {"answer_immediately": policy_answer_immediately,
              "scripted": policy_scripted,
-             "repairs": policy_repairs}
+             "repairs": policy_repairs,
+             "oracle_through_tools": policy_oracle}
 
 
 # --------------------------------------------------------------- scoring
@@ -287,6 +327,10 @@ def recovery_was_measured(rows: list[dict]) -> tuple[bool, str]:
 
 # ----------------------------------------------------------------- runner
 
+def _fmt(v) -> str:
+    return "--" if v is None else f"{v:.2f}"
+
+
 def load_items(data_dir: Path, split: str, limit: int = 0) -> list[dict]:
     out = []
     for line in (data_dir / f"core_{split}.jsonl").read_text(encoding="utf-8").splitlines():
@@ -317,6 +361,7 @@ def run_policy(name: str, pol, items: list[dict], budget: ENV.Budget,
     rows = []
     for n, item in enumerate(items, 1):
         _current_db[0] = item["db"]
+        _current_gold[0] = item.get("gold_sql")
         if reset:
             reset()
         traj = ENV.rollout(item, pol, budget)
@@ -330,8 +375,14 @@ def run_policy(name: str, pol, items: list[dict], budget: ENV.Budget,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--adapter", help="the trained agentic adapter; omit to measure "
-                                      "only the deterministic policies")
+    ap.add_argument("--adapter", help="one trained adapter; omit to measure only the "
+                                      "deterministic policies")
+    ap.add_argument("--policy", action="append", default=[], metavar="NAME=PATH",
+                    help="a named adapter to evaluate, repeatable. Several policies in "
+                         "ONE run means identical items, identical budget and identical "
+                         "environment for all of them, which is what makes the comparison "
+                         "reproducible rather than merely parallel. Use NAME=none for the "
+                         "base model with no adapter.")
     ap.add_argument("--model-id", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--revision", default="@lock")
     ap.add_argument("--data", default="training/datasets")
@@ -360,10 +411,19 @@ def main() -> int:
         rows, summary = run_policy(name, pol, items, budget)
         results[name], all_rows[name] = summary, rows
 
+    wanted: list[tuple[str, str | None]] = []
+    for spec in args.policy:
+        if "=" not in spec:
+            raise SystemExit(f"--policy expects NAME=PATH, got {spec!r}")
+        name, path = spec.split("=", 1)
+        wanted.append((name, None if path in ("none", "") else path))
+    if args.adapter and not args.policy:
+        wanted.append(("learned", args.adapter))
+
     learned_rows: list[dict] = []
-    if args.adapter and not args.baselines_only:
+    if wanted and not args.baselines_only:
         if torch is None:
-            raise SystemExit("torch is not installed; cannot load the policy")
+            raise SystemExit("torch is not installed; cannot load a policy")
         import policy as POL
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -375,15 +435,29 @@ def main() -> int:
         tok = AutoTokenizer.from_pretrained(args.model_id, revision=revision)
         if tok.pad_token_id is None:
             tok.pad_token = tok.eos_token
-        base = AutoModelForCausalLM.from_pretrained(
-            args.model_id, revision=revision,
-            dtype=torch.bfloat16 if device != "cpu" else torch.float32)
-        model = PeftModel.from_pretrained(base, args.adapter).to(device).eval()
-        pol = POL.LLMPolicy(model, tok, max_new_tokens=args.max_new_tokens,
-                            temperature=0.0, device=device)
-        learned_rows, results["learned"] = run_policy("learned", pol, items, budget,
-                                                      reset=pol.reset)
-        all_rows["learned"] = learned_rows
+        for name, path in wanted:
+            if path is not None and not Path(path).is_dir():
+                print(f"  {name}: no adapter at {path}; skipped")
+                continue
+            # Loaded fresh for each policy. Sharing one base across adapters
+            # would be faster and would leave whichever adapter was attached
+            # last in place, so a later policy could be measured with an
+            # earlier one still active.
+            base = AutoModelForCausalLM.from_pretrained(
+                args.model_id, revision=revision,
+                dtype=torch.bfloat16 if device != "cpu" else torch.float32)
+            model = base if path is None else PeftModel.from_pretrained(base, path)
+            model = model.to(device).eval()
+            # Greedy: a comparison between policies must not also be a
+            # comparison between two draws from them.
+            pol = POL.LLMPolicy(model, tok, max_new_tokens=args.max_new_tokens,
+                                temperature=0.0, device=device)
+            rows, results[name] = run_policy(name, pol, items, budget, reset=pol.reset)
+            all_rows[name] = rows
+            learned_rows = rows
+            del model, base
+            if device == "cuda":
+                torch.cuda.empty_cache()
 
     print()
     for name, s in results.items():
@@ -399,6 +473,20 @@ def main() -> int:
         print(f"  budget exhausted         {s['budget_exhausted']['rate']}")
         print(f"  writes refused           {s['writes_refused_by_the_environment']}")
         print(f"  tools                    {s['tool_use']['by_tool']}")
+        print()
+
+    if len(results) > 1:
+        print("Side by side, on identical items with an identical budget\n")
+        cols = ("return", "tools", "rows first", "recovery", "correct", "budget out")
+        print(f"  {'policy':<24}" + "".join(f"{c:>12}" for c in cols))
+        for name, s in results.items():
+            print(f"  {name:<24}"
+                  f"{s['mean_return']:>12.2f}"
+                  f"{_fmt(s['tool_use']['used_any_tool']['rate']):>12}"
+                  f"{_fmt(s['evidence_before_answering']['rate']):>12}"
+                  f"{_fmt(s['recovery_after_error']['rate']):>12}"
+                  f"{_fmt(s['final_answer_correct']['rate']):>12}"
+                  f"{_fmt(s['budget_exhausted']['rate']):>12}")
         print()
 
     target = learned_rows or all_rows.get("scripted", [])

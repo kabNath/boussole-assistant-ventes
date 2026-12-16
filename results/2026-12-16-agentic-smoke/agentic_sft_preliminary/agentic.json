@@ -1,0 +1,1649 @@
+{
+  "split": "val",
+  "n": 12,
+  "adapter": "runs/sft_main/adapter",
+  "budget": {
+    "steps": 6,
+    "queries": 3
+  },
+  "written_at": "2026-12-16T07:47:31Z",
+  "agentic_check": {
+    "passed": false,
+    "problems": [
+      "no episode ran a query: nothing was executed against a database"
+    ]
+  },
+  "recovery_coverage": {
+    "measured": true,
+    "note": "12 episode(s) hit an error"
+  },
+  "policies": {
+    "answer_immediately": {
+      "episodes": 12,
+      "mean_return": -1.0,
+      "mean_steps": 1.0,
+      "mean_queries": 0.0,
+      "tool_use": {
+        "used_any_tool": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0
+        },
+        "multi_step": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0
+        },
+        "by_tool": {},
+        "note": "a policy that answers on the first step uses no tools, whatever its final accuracy; that is what this row is for"
+      },
+      "evidence_before_answering": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "recovery_after_error": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "episodes_with_an_error": 0,
+        "note": "the capability multi-step buys over one shot, and invisible to any single-turn metric"
+      },
+      "final_answer_correct": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "budget_exhausted": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "writes_refused_by_the_environment": 0,
+      "outcomes": {
+        "answered_without_querying": 12
+      },
+      "terminal_actions": {
+        "answer": 12
+      }
+    },
+    "scripted": {
+      "episodes": 12,
+      "mean_return": 1.8,
+      "mean_steps": 4.0,
+      "mean_queries": 1.0,
+      "tool_use": {
+        "used_any_tool": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0
+        },
+        "multi_step": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0
+        },
+        "by_tool": {
+          "inspect_schema": 12,
+          "run_sql": 12,
+          "verify": 12
+        },
+        "note": "a policy that answers on the first step uses no tools, whatever its final accuracy; that is what this row is for"
+      },
+      "evidence_before_answering": {
+        "k": 12,
+        "n": 12,
+        "rate": 1.0
+      },
+      "recovery_after_error": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "episodes_with_an_error": 0,
+        "note": "the capability multi-step buys over one shot, and invisible to any single-turn metric"
+      },
+      "final_answer_correct": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "budget_exhausted": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "writes_refused_by_the_environment": 0,
+      "outcomes": {
+        "wrong_rows": 12
+      },
+      "terminal_actions": {
+        "answer": 12
+      }
+    },
+    "repairs": {
+      "episodes": 12,
+      "mean_return": 1.55,
+      "mean_steps": 4.0,
+      "mean_queries": 2.0,
+      "tool_use": {
+        "used_any_tool": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0
+        },
+        "multi_step": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0
+        },
+        "by_tool": {
+          "inspect_schema": 12,
+          "run_sql": 12
+        },
+        "note": "a policy that answers on the first step uses no tools, whatever its final accuracy; that is what this row is for"
+      },
+      "evidence_before_answering": {
+        "k": 12,
+        "n": 12,
+        "rate": 1.0
+      },
+      "recovery_after_error": {
+        "k": 12,
+        "n": 12,
+        "rate": 1.0,
+        "episodes_with_an_error": 12,
+        "note": "the capability multi-step buys over one shot, and invisible to any single-turn metric"
+      },
+      "final_answer_correct": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "budget_exhausted": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0
+      },
+      "writes_refused_by_the_environment": 0,
+      "outcomes": {
+        "wrong_rows": 12
+      },
+      "terminal_actions": {
+        "answer": 12
+      }
+    },
+    "learned": {
+      "episodes": 12,
+      "mean_return": -0.933,
+      "mean_steps": 7.0,
+      "mean_queries": 0.0,
+      "tool_use": {
+        "used_any_tool": {
+          "k": 10,
+          "n": 12,
+          "rate": 0.8333
+        },
+        "multi_step": {
+          "k": 12,
+          "n": 12,
+          "rate": 1.0
+        },
+        "by_tool": {
+          "inspect_schema": 10,
+          "search_docs": 10
+        },
+        "note": "a policy that answers on the first step uses no tools, whatever its final accuracy; that is what this row is for"
+      },
+      "evidence_before_answering": {
+        "k": 0,
+        "n": 0,
+        "rate": null
+      },
+      "recovery_after_error": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "episodes_with_an_error": 12,
+        "note": "the capability multi-step buys over one shot, and invisible to any single-turn metric"
+      },
+      "final_answer_correct": {
+        "k": 0,
+        "n": 0,
+        "rate": null
+      },
+      "budget_exhausted": {
+        "k": 12,
+        "n": 12,
+        "rate": 1.0
+      },
+      "writes_refused_by_the_environment": 0,
+      "outcomes": {
+        "budget_exhausted": 12
+      },
+      "terminal_actions": {
+        "abstain": 11,
+        "inspect_schema": 1
+      }
+    }
+  },
+  "per_episode": {
+    "answer_immediately": [
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "answered_without_querying",
+        "return": -1.0,
+        "steps": 1,
+        "actions": [
+          "answer"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": false,
+        "used_any_tool": false,
+        "answered": "answer",
+        "saw_rows_before_answering": false,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      }
+    ],
+    "scripted": [
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.8,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "verify",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql",
+          "verify"
+        ],
+        "n_tool_calls": 3,
+        "queries": 1,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": false,
+        "recovered_after_error": false,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      }
+    ],
+    "repairs": [
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.01
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "wrong_rows",
+        "return": 1.55,
+        "steps": 4,
+        "actions": [
+          "inspect_schema",
+          "run_sql",
+          "run_sql",
+          "answer"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "run_sql"
+        ],
+        "n_tool_calls": 3,
+        "queries": 2,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "answer",
+        "saw_rows_before_answering": true,
+        "hit_an_error": true,
+        "recovered_after_error": true,
+        "budget_exhausted": false,
+        "write_refused": 0,
+        "final_sql_correct": false,
+        "seconds": 0.0
+      }
+    ],
+    "learned": [
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.95,
+        "steps": 7,
+        "actions": [
+          "__malformed__",
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "search_docs",
+          "clarify",
+          "inspect_schema"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "inspect_schema",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 6.0
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.16
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.2
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.07
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -1.1,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "answer",
+          "abstain",
+          "abstain",
+          "abstain",
+          "abstain",
+          "abstain"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": false,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.75
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "clarify",
+          "search_docs",
+          "abstain",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.19
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.8,
+        "steps": 7,
+        "actions": [
+          "inspect_schema",
+          "clarify",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.75
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.8,
+        "steps": 7,
+        "actions": [
+          "inspect_schema",
+          "clarify",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.75
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -1.05,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "clarify",
+          "search_docs",
+          "abstain",
+          "abstain",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 2,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.8
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "clarify",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 4.87
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -0.9,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "inspect_schema",
+          "abstain",
+          "search_docs",
+          "clarify",
+          "inspect_schema",
+          "abstain"
+        ],
+        "tools_used": [
+          "inspect_schema",
+          "search_docs"
+        ],
+        "n_tool_calls": 3,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": true,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 3.84
+      },
+      {
+        "id": null,
+        "schema": "base",
+        "kind": "sql",
+        "outcome": "budget_exhausted",
+        "return": -1.1,
+        "steps": 7,
+        "actions": [
+          "clarify",
+          "clarify",
+          "abstain",
+          "abstain",
+          "abstain",
+          "abstain",
+          "abstain"
+        ],
+        "tools_used": [],
+        "n_tool_calls": 0,
+        "queries": 0,
+        "multi_step": true,
+        "used_any_tool": false,
+        "answered": "abstain",
+        "saw_rows_before_answering": false,
+        "hit_an_error": true,
+        "recovered_after_error": false,
+        "budget_exhausted": true,
+        "write_refused": 0,
+        "final_sql_correct": null,
+        "seconds": 5.11
+      }
+    ]
+  }
+}

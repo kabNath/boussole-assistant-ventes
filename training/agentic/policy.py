@@ -52,6 +52,25 @@ Rules that carry a cost if broken:
 JSON_OBJECT = re.compile(r"\{.*\}", re.S)
 
 
+def render_observation(observation: dict) -> str:
+    """One observation, compactly, for the history."""
+    parts = []
+    for key, value in observation.items():
+        if key in ("question", "budget", "actions", "spent", "remaining"):
+            continue          # carried at the head of the prompt, not repeated
+        if key == "schema":
+            for table, cols in (value or {}).items():
+                names = ", ".join(f"{c['name']} {c['type']}" for c in cols)
+                parts.append(f"TABLE {table} ({names[:400]})")
+        elif key == "rows":
+            parts.append(f"{len(value)} row(s): {json.dumps(value[:6], default=str)[:400]}")
+        elif key == "error":
+            parts.append(f"ERROR: {value}")
+        else:
+            parts.append(f"{key}: {json.dumps(value, default=str)[:300]}")
+    return " | ".join(parts) if parts else "(nothing)"
+
+
 def render(observation: dict, step: int, budget: dict, spent: dict) -> str:
     """The observation as the model sees it.
 
@@ -116,6 +135,10 @@ class StepRecord:
     action: str = ""
     arguments: dict = field(default_factory=dict)
     text: str = ""
+    # What the environment returned for this action. Kept so the next prompt
+    # can show it: a policy that cannot see its own query's rows cannot ground
+    # an answer in them.
+    observation: dict | None = None
 
 
 class LLMPolicy:
@@ -135,6 +158,7 @@ class LLMPolicy:
         self.device = device
         self.history_steps = history_steps
         self.records: list[StepRecord] = []
+        self.last_token_count = 0
 
     def reset(self) -> None:
         self.records = []
@@ -151,11 +175,29 @@ class LLMPolicy:
         return body + "\n\nASSISTANT:"
 
     def build_prompt(self, observation: dict, step: int, budget: dict, spent: dict) -> str:
+        """The system prompt, the task, what has been tried, and what came back.
+
+        The history used to carry the model's own actions and nothing else, so
+        a policy could not see the rows its own query had returned. Grounding
+        an answer in evidence was impossible, and the first real run answered
+        nothing in 40 episodes. An action without its observation is half a
+        turn.
+
+        The question is restated at the head of every prompt rather than left
+        to the history, because the history is truncated and the question must
+        never be what falls off the end of it.
+        """
+        question = observation.get("question") or getattr(self, "_question", "")
+        if question:
+            self._question = question
         turns: list[tuple[str, str]] = [("system", SYSTEM)]
-        # Only the last few steps: the whole history does not fit, and the
-        # recent observations are the ones the next action depends on.
+        if question:
+            turns.append(("user", f"TASK: {question}"))
+        # The last few steps, each as what was done and what it produced.
         for rec in self.records[-self.history_steps:]:
             turns.append(("assistant", rec.text.strip()[:300]))
+            if rec.observation is not None:
+                turns.append(("user", "RESULT: " + render_observation(rec.observation)[:700]))
         turns.append(("user", render(observation, step, budget, spent)))
         return self._chat(turns)
 
@@ -186,10 +228,23 @@ class LLMPolicy:
             action_ids = action_ids[:action_ids.index(eos) + 1]
         text = self.tok.decode(action_ids, skip_special_tokens=True)
         action, args = parse_action(text)
+        # Reported so the environment can charge the token budget, which
+        # otherwise nothing ever incremented.
+        self.last_token_count = len(action_ids)
         self.records.append(StepRecord(
             prompt_ids=enc["input_ids"][0].tolist(), action_ids=action_ids,
             action=action, arguments=args, text=text))
         return action, args
+
+    def observe(self, observation: dict) -> None:
+        """Attaches what the environment returned to the action that caused it.
+
+        The driver calls this after each step. Without it the record holds an
+        action with no result, and the next prompt can only show what was
+        tried, never what came back.
+        """
+        if self.records:
+            self.records[-1].observation = observation
 
     def __call__(self, observation: dict, history: list[dict]):
         """The contract `env.rollout` already defines: (obs, history) -> (action, kwargs).
@@ -202,12 +257,23 @@ class LLMPolicy:
         Budget and spend are derived rather than passed: the first observation
         carries the budget, and the history carries what has been spent.
         """
+        # `history` carries the environment's own record of each step, so the
+        # observation of the PREVIOUS action is available here even though the
+        # driver never calls `observe` itself.
+        if history and self.records:
+            last = history[-1]
+            if isinstance(last, dict) and last.get("observation") is not None:
+                self.records[-1].observation = last["observation"]
         if "budget" in observation:
             self._budget = observation["budget"]
         budget = getattr(self, "_budget", {"steps": 8, "queries": 4})
         spent = {"steps": len(history),
                  "queries": sum(1 for h in history if h.get("action") == "run_sql")}
-        return self.act(observation, len(history) + 1, budget, spent)
+        return self.act(
+            observation, len(history) + 1,
+            budget, spent,
+            greedy=self.temperature <= 0
+        )
 
 
 def score_records(model, records: list[StepRecord], device: str = "cpu",

@@ -1,0 +1,24 @@
+VRAM estimate: 3.8 GB  {'policy_gb': 0.75, 'reference_gb': 0.38, 'kv_cache_gb': 0.19, 'logits_gb': 0.99, 'overhead_gb': 1.5, 'total_gb': 3.8, 'assumption': 'one trajectory generated at a time, group of 4 collected sequentially'}
+environment gate passed: competent -16.20 vs vandal -54.00
+<HOME>/work/boussole-venv/lib/python3.12/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 4.57.6. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+<HOME>/work/boussole-venv/lib/python3.12/site-packages/peft/utils/other.py:215: FutureWarning: `gradient_checkpointing_kwargs` is deprecated and will be removed in v1.2. Use `activation_checkpointing_kwargs` instead.
+  warnings.warn(
+trainable params: 36,929,536 || all params: 1,580,643,840 || trainable%: 2.3364
+LoRA rank: 32
+trainable tensors: 392  parameters: 36,929,536
+[1/10] returns ['-1.10', '-1.10', '-1.10', '-1.10'] -- skipped, no spread
+[2/10] return mean -1.05 spread 0.15  loss -0.5182  grad 34.486  steps 28
+[3/10] return mean -0.66 spread 0.25  loss -6.1359  grad 72.467  steps 14
+[4/10] return mean -0.86 spread 0.25  loss +0.7011  grad 49.848  steps 22
+[5/10] return mean -0.65 spread 0.15  loss +6.8249  grad 54.436  steps 17
+<HOME>/work/boussole-venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen2.5-1.5B-Instruct - will assume that the vocabulary was not modified.
+  warnings.warn(
+  checkpoint at update 5
+[6/10] return mean -0.70 spread 0.15  loss +0.4445  grad 81.419  steps 15
+[7/10] return mean -0.57 spread 0.15  loss +1.0340  grad 55.047  steps 16
+[8/10] return mean -0.71 spread 0.50  loss +4.3617  grad 40.842  steps 15
+[9/10] return mean -0.49 spread 0.20  loss +0.7260  grad 49.564  steps 17
+[10/10] return mean -0.49 spread 0.10  loss -1.5712  grad 52.181  steps 19
+  checkpoint at update 10
+done: 10 updates, 40 episodes, 2876s

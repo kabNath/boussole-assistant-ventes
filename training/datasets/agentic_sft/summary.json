@@ -1,0 +1,48 @@
+{
+  "built_from": "core_train.jsonl",
+  "trajectories": 86,
+  "examples": {
+    "train": 254,
+    "val": 30
+  },
+  "by_shape": {
+    "answer": 20,
+    "explore": 20,
+    "recovery": 20,
+    "decline": 26
+  },
+  "by_action": {
+    "inspect_schema": 78,
+    "run_sql": 80,
+    "verify": 20,
+    "answer": 60,
+    "sample_values": 20,
+    "abstain": 20,
+    "clarify": 6
+  },
+  "by_outcome": {
+    "correct": 60,
+    "abstained": 20,
+    "clarified": 6
+  },
+  "mean_reward": 4.231,
+  "mean_steps": 3.3,
+  "query_outcomes": {
+    "attempted": 80,
+    "ran_with_rows": 60,
+    "succeeded": 60,
+    "rejected": 20
+  },
+  "dropped": {},
+  "budget": {
+    "steps": 8,
+    "queries": 4,
+    "seconds": 30.0,
+    "tokens": 100000
+  },
+  "seed": 20261216,
+  "split_by": "item id, so turns of one trajectory never straddle the split",
+  "verification": "every trajectory was replayed through the real environment and kept only if its own outcome was one of abstained, clarified, correct, refused_correctly",
+  "prompt_format": "built by policy.build_prompt, the same function the rollout uses",
+  "loss_masking": "the completion is the action JSON only; the prompt is masked"
+}

@@ -170,6 +170,124 @@ def main() -> int:
     json.dumps(d)
     check("a trajectory serialises", d["n_steps"] == len(good.steps) and "steps" in d)
 
+    # ---------------------------------------------------------------
+    # The defect behind the first real agentic run: 40 of 40 episodes ended in
+    # budget_exhausted with no answer, because the question appeared only in
+    # the observation from reset(). From the second step the policy was
+    # continuing a task whose statement had vanished.
+    print("\nThe task stays legible for the whole trajectory")
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=6, queries=3, seconds=20.0, tokens=4000))
+    first = e.reset()
+    check("reset states the question", first.get("question") == sql_item["question"])
+    obs, _r, _t, _i = e.step("inspect_schema")
+    check("and so does the observation after a step",
+          obs.get("question") == sql_item["question"], str(sorted(obs))[:120])
+    obs2, _r, _t, _i = e.step("run_sql", sql="SELECT 1 AS a")
+    check("and after another one", obs2.get("question") == sql_item["question"])
+    check("the remaining budget travels with it",
+          obs2.get("remaining", {}).get("steps") is not None
+          and obs2["remaining"]["steps"] < first["budget"]["steps"],
+          str(obs2.get("remaining")))
+    check("and what has been spent",
+          obs2.get("spent", {}).get("queries") == 1, str(obs2.get("spent")))
+
+    print("\nQuery outcomes are four kinds, not a flag")
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=10, queries=6, seconds=20.0, tokens=4000))
+    e.reset()
+    e.step("run_sql", sql="SELECT region, SUM(sales) FROM sales GROUP BY region")
+    e.step("run_sql", sql="DELETE FROM sales")
+    e.step("run_sql", sql="SELECT nope FROM sales")
+    e.step("run_sql", sql="SELECT 1 WHERE 0")
+    out = e.query_outcomes()
+    check("every attempt is counted", out["attempted"] == 4, str(out))
+    check("a permission refusal is its own outcome", out["refused"] == 1, str(out))
+    check("a malformed query is its own outcome", out["rejected"] == 1, str(out))
+    check("an empty result is not a failure", out["ran_empty"] == 1, str(out))
+    check("rows returned is its own outcome", out["ran_with_rows"] == 1, str(out))
+    check("the four partition the attempts",
+          out["refused"] + out["rejected"] + out["succeeded"] == out["attempted"], str(out))
+
+    print("\nEvery budget is actually enforced")
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=3, queries=9, seconds=99.0, tokens=99999))
+    e.reset()
+    for _ in range(6):
+        if e.done:
+            break
+        e.step("inspect_schema")
+    check("the step budget ends the episode",
+          e.done and e.traj.outcome == "budget_exhausted", f"{e.done} {e.traj.outcome}")
+    check("and not one step beyond it", e.spent["steps"] <= 4, str(e.spent))
+
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=20, queries=2, seconds=99.0, tokens=99999))
+    e.reset()
+    for _ in range(6):
+        if e.done:
+            break
+        e.step("run_sql", sql=f"SELECT {e.spent['queries']} AS a")
+    check("the query budget ends the episode", e.done, str(e.spent))
+    check("and no query ran past it", e.spent["queries"] <= 3, str(e.spent))
+
+    # Charged through the public path a policy actually uses, not by writing
+    # the counter directly: the counter being writable proved nothing about
+    # whether anything ever writes it.
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=20, queries=20, seconds=99.0, tokens=50))
+    e.reset()
+    e.charge_tokens(60)
+    e.step("inspect_schema")
+    check("the token budget ends the episode once tokens are charged",
+          e.done, str(e.spent))
+
+    class _Chatty:
+        last_token_count = 40
+
+        def __call__(self, obs, history):
+            return ("inspect_schema", {}) if len(history) < 5 else ("abstain", {"reason": "x"})
+
+    traj = E.rollout(sql_item, _Chatty(),
+                     E.Budget(steps=20, queries=20, seconds=99.0, tokens=100))
+    check("a generating policy is charged for its tokens and runs out",
+          traj.outcome == "budget_exhausted", f"{traj.outcome}, {len(traj.steps)} steps")
+
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=20, queries=20, seconds=0.0, tokens=99999))
+    e.reset()
+    e.step("inspect_schema")
+    check("the time budget ends the episode", e.done, f"{e.done} {e.traj.outcome}")
+
+    print("\nAdvertised tools match what is implemented")
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import policy as _POL
+    advertised = {line.strip().split()[0] for line in _POL.SYSTEM.splitlines()
+                  if line.startswith("  ") and line.strip().split()
+                  and line.strip().split()[0] in E.ACTIONS}
+    check("every advertised action exists in the environment",
+          advertised <= set(E.ACTIONS), str(advertised - set(E.ACTIONS)))
+    check("every environment action has a handler",
+          all(hasattr(E.BoussoleEnv, f"_a_{a}") for a in E.ACTIONS),
+          str([a for a in E.ACTIONS if not hasattr(E.BoussoleEnv, f"_a_{a}")]))
+    # The mismatch the GPU patch had to bridge: the prompt advertises
+    # verify {"figures": [...]} while the handler signature takes `claim`.
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=6, queries=3, seconds=20.0, tokens=4000))
+    e.reset()
+    e.step("run_sql", sql="SELECT region, ROUND(SUM(sales),2) FROM sales GROUP BY region")
+    obs, reward, _t, _i = e.step("verify", figures=[175.25])
+    check("verify accepts the argument the prompt advertises",
+          "error" not in obs or "figures" not in str(obs.get("error", "")),
+          str(obs))
+
+    print("\nGenerated arguments are validated")
+    e = E.BoussoleEnv(sql_item, E.Budget(steps=8, queries=4, seconds=20.0, tokens=4000))
+    e.reset()
+    obs, reward, _t, _i = e.step("run_sql")
+    check("a missing required argument is an error, not a crash",
+          "error" in obs and reward < 0, str(obs))
+    obs, reward, _t, _i = e.step("run_sql", sql="")
+    check("an empty required argument is rejected", "error" in obs, str(obs))
+    obs, reward, _t, _i = e.step("sample_values", table="sales")
+    check("a partly-specified action is rejected", "error" in obs, str(obs))
+    obs, reward, _t, _i = e.step("verify", figures="not a list")
+    check("a wrongly-typed argument is rejected", "error" in obs, str(obs))
+
     print(f"\ntest_env: {checks - len(fails)}/{checks} checks pass")
     if fails:
         for f in fails:

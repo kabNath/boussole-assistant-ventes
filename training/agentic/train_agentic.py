@@ -95,6 +95,14 @@ def load_items(data_dir: Path, split: str, schemas_dir: Path | None = None) -> l
             continue
         item = dict(r)
         item["db"] = str(db)
+        item["gold_sql"] = r.get("sql")
+        result = r.get("result") or {}
+        rows = result.get("rows")
+        n = result.get("n_rows")
+        item["gold_rows"] = (
+            rows if rows is not None and n is not None
+            and len(rows) >= n else None
+        )
         db_b = schemas_dir / f"{r['schema']}_b.db"
         if db_b.is_file():
             item["db_b"] = str(db_b)
@@ -176,7 +184,7 @@ def environment_separates(items: list[dict], budget: ENV.Budget) -> tuple[bool, 
 
 def build_policy(cfg: dict, device: str):
     """The model, with LoRA applied and everything else frozen."""
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, get_peft_model, PeftModel, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     model_id = cfg["model"]["id"]
@@ -204,16 +212,33 @@ def build_policy(cfg: dict, device: str):
         model_id, revision=revision, quantization_config=quant,
         dtype=torch.bfloat16 if device != "cpu" else torch.float32)
 
-    lora = cfg["lora"]
-    model = get_peft_model(model, LoraConfig(
-        r=lora["r"], lora_alpha=lora["alpha"], lora_dropout=lora.get("dropout", 0.05),
-        target_modules=lora["targets"], task_type="CAUSAL_LM"))
+    if quant is not None:
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=True,
+            gradient_checkpointing_kwargs={"use_reentrant": False},
+        )
+
     if cfg["model"].get("adapter_from"):
         src = Path(cfg["model"]["adapter_from"])
-        if not src.is_dir():
-            raise SystemExit(f"adapter_from does not exist: {src}. The agentic run starts "
-                             f"from the supervised policy; train that first.")
-        model.load_adapter(str(src), adapter_name="default", is_trainable=True)
+        assert src.is_dir(), f"Missing adapter: {src}"
+
+        model = PeftModel.from_pretrained(
+            model, str(src), is_trainable=True
+        )
+    else:
+        lora = cfg["lora"]
+        model = get_peft_model(model, LoraConfig(
+            r=lora["r"],
+            lora_alpha=lora["alpha"],
+            lora_dropout=lora.get("dropout", 0.05),
+            target_modules=lora["targets"],
+            task_type="CAUSAL_LM"
+        ))
+
+    model.config.use_cache = False
+    model.print_trainable_parameters()
+    print("LoRA rank:", model.peft_config["default"].r)
     return model, tok
 
 
@@ -296,7 +321,8 @@ def train(cfg: dict, args) -> int:
           f"vandal {scores['vandal']:.2f}")
 
     model, tok = build_policy(cfg, device)
-    model.to(device)
+    if not getattr(model, 'is_loaded_in_4bit', False):
+        model.to(device)
     reference = None
     beta = float(cfg["train"].get("beta", 0.0))
     if beta > 0:

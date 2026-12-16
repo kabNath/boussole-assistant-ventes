@@ -1,6 +1,6 @@
 {
   "what_this_is": "a test of the agentic training machinery on a two-layer randomly-initialised model, not a result about any model Boussole will ship",
-  "checks_passed": 33,
+  "checks_passed": 52,
   "checks_failed": 0,
   "steps_in_episode": 5,
   "trainable_tensors": 16,

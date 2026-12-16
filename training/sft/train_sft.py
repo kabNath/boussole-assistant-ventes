@@ -318,7 +318,32 @@ def main() -> int:
             model,
             use_gradient_checkpointing=cfg["train"].get("gradient_checkpointing", True),
             gradient_checkpointing_kwargs={"use_reentrant": False})
-    model = get_peft_model(model, lcfg)
+    adapter_from = cfg["model"].get("adapter_from")
+    if adapter_from:
+        # Continue training an adapter that already exists, instead of
+        # attaching a fresh one. The agentic SFT run starts from the
+        # supervised policy, and attaching a new LoRA would discard it while
+        # appearing to work -- the same defect the GRPO patch fixed, where
+        # `peft_config` beside an adapter path silently created a new adapter
+        # at the config's rank.
+        #
+        # The rank comes from the saved adapter, not from this config, so an
+        # adapter trained at r=32 keeps r=32 whatever the config says.
+        from peft import PeftModel
+        src = Path(adapter_from)
+        if not src.is_dir():
+            raise SystemExit(
+                f"model.adapter_from does not exist: {src}. This run continues an existing "
+                f"adapter; train that one first, or remove adapter_from to start fresh.")
+        model = PeftModel.from_pretrained(model, str(src), is_trainable=True)
+        saved_rank = model.peft_config["default"].r
+        if saved_rank != cfg["lora"]["r"]:
+            LOG.warning("the saved adapter has rank %d and this config says %d; keeping the "
+                        "saved rank, because changing it would mean discarding the adapter",
+                        saved_rank, cfg["lora"]["r"])
+        LOG.info("continuing the adapter at %s, rank %d", src, saved_rank)
+    else:
+        model = get_peft_model(model, lcfg)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     LOG.info("trainable %s of %s parameters (%.3f%%)", f"{trainable:,}", f"{total:,}",

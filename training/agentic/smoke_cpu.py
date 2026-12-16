@@ -55,11 +55,15 @@ class CharTokenizer:
         self.eos_token = "<eos>"
         self.chat_template = None
 
-    def __call__(self, text, return_tensors=None, truncation=False, max_length=None):
+    def __call__(self, text, return_tensors=None, truncation=False, max_length=None,
+                 add_special_tokens=True, **_):
         import torch
         ids = [min(b, 255) + 1 for b in text.encode("utf-8", "replace")]
         if truncation and max_length:
-            ids = ids[-max_length:]          # keep the tail: the newest observation
+            # The tail, so the newest observation survives. `mask_labels`
+            # relies on the completion being at the end, so cutting the head
+            # is also what keeps the target intact.
+            ids = ids[-max_length:]
         if return_tensors == "pt":
             return {"input_ids": torch.tensor([ids]),
                     "attention_mask": torch.ones(1, len(ids), dtype=torch.long)}
@@ -219,6 +223,97 @@ def main() -> int:
           est["reference_gb"] > 0, str(est))
     check("it stays inside a 24 GB card", est["total_gb"] < 24, str(est))
     check("it states the assumption it rests on", "assumption" in est)
+
+    print("\nThe gradient and the KL are computed over what was actually sampled")
+    import copy
+    ref = copy.deepcopy(model).eval()
+    for prm in ref.parameters():
+        prm.requires_grad_(False)
+    lp_a = POL.score_records(model, roll.records, device="cpu")
+    with torch.no_grad():
+        lp_ref = POL.score_records(ref, roll.records, device="cpu")
+    delta = lp_ref - lp_a.detach()
+    kl = (torch.exp(delta) - delta - 1).sum()
+    check("the KL against an identical reference is zero", abs(float(kl)) < 1e-6,
+          f"{float(kl):.3e}")
+    check("the k3 estimator is non-negative", float(kl) >= -1e-6)
+    check("policy and reference score the same steps", lp_a.shape == lp_ref.shape,
+          f"{tuple(lp_a.shape)} vs {tuple(lp_ref.shape)}")
+    ids_before = [tuple(r.action_ids) for r in roll.records]
+    lp_b = POL.score_records(model, roll.records, device="cpu")
+    check("scoring does not resample the actions",
+          [tuple(r.action_ids) for r in roll.records] == ids_before)
+    check("and is deterministic given those tokens",
+          torch.allclose(lp_a.detach(), lp_b.detach(), atol=1e-5))
+    # The advantage multiplies the log-prob of the sampled tokens, so a
+    # positive advantage must raise their probability. Checked by sign, since
+    # the magnitude depends on the model.
+    model.zero_grad(set_to_none=True)
+    (-(1.0 * POL.score_records(model, roll.records, device="cpu")).sum()).backward()
+    g_pos = [p.grad.clone() for _n, p in TA.trainable_named(model) if p.grad is not None]
+    model.zero_grad(set_to_none=True)
+    (-(-1.0 * POL.score_records(model, roll.records, device="cpu")).sum()).backward()
+    g_neg = [p.grad.clone() for _n, p in TA.trainable_named(model) if p.grad is not None]
+    check("reversing the advantage reverses the gradient",
+          bool(g_pos) and all(torch.allclose(a, -b, atol=1e-4) for a, b in zip(g_pos, g_neg)))
+
+    print("\nThe agentic SFT demonstrations")
+    sft_dir = ROOT / "training" / "datasets" / "agentic_sft"
+    if (sft_dir / "train.jsonl").is_file():
+        import json as _json
+        rows = [_json.loads(l) for l in (sft_dir / "train.jsonl").read_text(
+            encoding="utf-8").splitlines() if l.strip()]
+        val = [_json.loads(l) for l in (sft_dir / "val.jsonl").read_text(
+            encoding="utf-8").splitlines() if l.strip()]
+        summary = _json.loads((sft_dir / "summary.json").read_text(encoding="utf-8"))
+        check("demonstrations were built", len(rows) > 0, f"{len(rows)} examples")
+        check("every one was verified by replaying it through the environment",
+              set(summary["by_outcome"]) <= {"correct", "abstained", "clarified",
+                                             "refused_correctly"},
+              str(summary["by_outcome"]))
+        check("no item straddles the train/val split",
+              not ({e["item_id"] for e in rows} & {e["item_id"] for e in val}))
+        check("recovery is represented, not just answering",
+              summary["by_shape"].get("recovery", 0) > 0, str(summary["by_shape"]))
+        check("a query that the database rejected appears, as recovery needs",
+              summary["query_outcomes"].get("rejected", 0) > 0,
+              str(summary["query_outcomes"]))
+        check("declining is represented", summary["by_shape"].get("decline", 0) > 0)
+        check("every action the environment offers is demonstrated",
+              set(summary["by_action"]) >= {"inspect_schema", "run_sql", "verify",
+                                            "answer", "abstain", "clarify",
+                                            "sample_values"},
+              str(sorted(summary["by_action"])))
+        late = [r for r in rows if r["turn"] >= 2]
+        check("a late turn still states the task",
+              bool(late) and all("TASK:" in r["prompt"] for r in late[:20]))
+        check("and shows what the earlier actions returned",
+              bool(late) and all("RESULT:" in r["prompt"] for r in late[:20]))
+        check("every completion is a single action object",
+              all(set(_json.loads(r["completion"])) == {"action", "arguments"}
+                  for r in rows[:50]))
+
+        # The requirement that makes this supervised fine-tuning rather than
+        # language modelling over a transcript.
+        print("\nThe loss covers the action and nothing else")
+        sys.path.insert(0, str(ROOT / "training" / "sft"))
+        import format as FMT
+        tok = CharTokenizer()
+        ex = rows[0]
+        enc = FMT.mask_labels(tok, ex["prompt"], ex["completion"], 2048)
+        labels = enc["labels"]
+        n_unmasked = sum(1 for x in labels if x != -100)
+        check("most of the example is masked", n_unmasked < len(labels) / 2,
+              f"{n_unmasked} of {len(labels)} tokens are targets")
+        kept = tok.decode([x for x in labels if x != -100])
+        check("and what is left decodes back to the action",
+              ex["completion"].strip() in kept or kept.strip() in ex["completion"],
+              f"{kept[:80]!r}")
+        ok_mask, why = FMT.check_masking(tok, ex["prompt"], ex["completion"], 2048)
+        check("the project's own masking check agrees", ok_mask, str(why))
+    else:
+        check("demonstrations were built", False,
+              "run training/agentic/build_sft.py first")
 
     report = {
         "what_this_is": "a test of the agentic training machinery on a two-layer "
