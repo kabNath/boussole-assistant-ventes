@@ -44,6 +44,7 @@ reward_weights:
   schema_valid: 0.5
   executes: 0.5
   result_match: 3.0
+  result_match_b: 1.0   # agreement on the independent instance
   efficiency: 0.2
   format_valid: 1.0
   abstention: 2.0

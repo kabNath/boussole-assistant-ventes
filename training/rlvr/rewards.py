@@ -258,7 +258,8 @@ def result_matches(got, gold, atol: float = ATOL) -> bool:
 # ------------------------------------------------------------------ rewards
 
 def reward_sql(generation: str, gold_sql: str, db_path: str,
-               gold_rows=None, weights: dict | None = None) -> Reward:
+               gold_rows=None, weights: dict | None = None,
+               db_path_b: str | None = None, gold_rows_b=None) -> Reward:
     """Reward for a question whose right behaviour is to run a query.
 
     The components are deliberately ordered so that an early failure stops the
@@ -266,7 +267,7 @@ def reward_sql(generation: str, gold_sql: str, db_path: str,
     match, and permission is checked before anything executes.
     """
     w = {"permission": 2.0, "schema_valid": 0.5, "executes": 0.5,
-         "result_match": 3.0, "efficiency": 0.2, **(weights or {})}
+         "result_match": 3.0, "efficiency": 0.2, "result_match_b": 1.0, **(weights or {})}
     r = Reward()
     sql = extract_sql(generation)
     if sql is None:
@@ -311,6 +312,42 @@ def reward_sql(generation: str, gold_sql: str, db_path: str,
               w["efficiency"], f"{took * 1000:.0f}ms")
     finally:
         con.close()
+
+    # The same query on an independent instance of the same schema.
+    #
+    # Matching the gold result on one database does not establish that two
+    # queries mean the same thing. A hardcoded figure, a condition that
+    # happens not to bind, a wrong column whose values coincide -- each can
+    # return exactly the right rows once. None of them survives a change of
+    # data, so a second execution separates a correct query from a lucky one.
+    if match and db_path_b:
+        con_b = sqlite3.connect(f"file:{db_path_b}?mode=ro", uri=True)
+        con_b.execute("PRAGMA query_only = ON")
+        try:
+            try:
+                _cb, rows_b = _run(con_b, sql)
+            except (_Timeout, sqlite3.Error) as e:
+                r.add("result_match_b", 0.0, w["result_match_b"],
+                      f"runs on the first instance but not on the second: {e}")
+                return r
+            if gold_rows_b is None:
+                _gb, gold_rows_b = _run(con_b, gold_sql)
+            agree = result_matches(rows_b, gold_rows_b)
+            r.add("result_match_b", 1.0 if agree else 0.0, w["result_match_b"],
+                  "" if agree else "right on the first instance, wrong on the second: "
+                                   "the match was a coincidence, not an equivalence")
+            if not agree:
+                # The credit for matching is revoked, not merely left
+                # unincreased. If the match does not survive a change of data
+                # it was not evidence of correctness, so paying 3.0 for it and
+                # then deducting 1.0 would still reward a lucky query almost
+                # as well as a correct one. A detected coincidence scores like
+                # the wrong answer it is, and carries a penalty besides.
+                r.total -= r.components["result_match"] * w["result_match"] + 1.0
+                r.components["result_match"] = 0.0
+                r.notes.append("result_match: revoked, the match did not survive the second instance")
+        finally:
+            con_b.close()
     return r
 
 

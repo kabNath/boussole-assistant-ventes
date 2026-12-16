@@ -167,6 +167,60 @@ def main() -> int:
           R.reward_numeric_fidelity("Total revenue was 735.75.", rows)
           .components["numeric_fidelity"] == 1.0)
 
+    # ------------------------------- a second instance catches a coincidence
+    # The test exists because the claim is strong: that running a query twice,
+    # on two databases with the same schema and different rows, separates a
+    # correct query from one that is right by luck. Each case below is right
+    # on the first database for a reason that has nothing to do with the
+    # question.
+    db_b = tmp / "t_b.db"
+    con_b = sqlite3.connect(db_b)
+    con_b.executescript("""
+        CREATE TABLE sales (order_date TEXT, region TEXT, sales REAL, quantity INTEGER);
+        INSERT INTO sales VALUES ('2024-01-11','North',900.0,5),('2024-01-12','South',40.0,1),
+                                 ('2024-02-03','North',10.5,2),('2024-02-20','East',7.5,1);
+        CREATE TABLE secrets (token TEXT);
+    """)
+    con_b.commit()
+    con_b.close()
+
+    hardcoded = ("SELECT 'South' AS region, 250.5 AS total UNION ALL "
+                 "SELECT 'North', 175.25 UNION ALL SELECT 'East', 310.0")
+    one = R.reward_sql(hardcoded, gold, str(db))
+    check("a hardcoded answer matches on one database",
+          one.components.get("result_match") == 1.0, "that is the problem this check solves")
+    two = R.reward_sql(hardcoded, gold, str(db), db_path_b=str(db_b))
+    check("and is caught by the second instance",
+          two.components.get("result_match_b") == 0.0, f"{two.components}")
+    check("and loses the credit for matching, not just a point",
+          two.components.get("result_match") == 0.0 and two.total < one.total - 3.0,
+          f"{two.total:.2f} vs {one.total:.2f}")
+
+    honest = R.reward_sql(gold, gold, str(db), db_path_b=str(db_b))
+    check("a genuinely correct query agrees on both",
+          honest.components.get("result_match_b") == 1.0, f"{honest.components}")
+    check("and scores above the hardcoded one", honest.total > two.total + 1.0,
+          f"{honest.total:.2f} vs {two.total:.2f}")
+
+    # A condition that happens not to bind on the first database.
+    loose = ("SELECT region, ROUND(SUM(sales),2) FROM sales WHERE sales < 100000 "
+             "GROUP BY region ORDER BY 2 DESC")
+    r = R.reward_sql(loose, gold, str(db), db_path_b=str(db_b))
+    check("a condition that binds on neither database is not a coincidence",
+          r.components.get("result_match_b") == 1.0,
+          "it is a redundant filter, which is a style question, not a correctness one")
+
+    # Wrong column, coinciding values: quantity happens to order regions the
+    # same way on the first database and differently on the second.
+    wrong_col = ("SELECT region, ROUND(SUM(sales),2) FROM sales WHERE quantity > 0 "
+                 "GROUP BY region ORDER BY 2 DESC")
+    r = R.reward_sql(wrong_col, gold, str(db), db_path_b=str(db_b))
+    check("a filter true of every row leaves the answer unchanged on both",
+          r.components.get("result_match_b") == 1.0)
+
+    check("without a second instance the component is absent, not assumed true",
+          "result_match_b" not in R.reward_sql(gold, gold, str(db)).components)
+
     # ------------------------------------------- portability of a gold answer
     # ROUND(AVG(x),2) can land on an exact tie -- 1817.455 -- and SQLite
     # resolves a tie differently between versions: the same query on a

@@ -77,15 +77,128 @@ def mcnemar_exact(b: int, c: int) -> float:
     return min(1.0, 2 * tail)
 
 
-def smallest_detectable(n_items: int, z: float = 1.96) -> float:
-    """Roughly the difference in percentage points this many paired items can
-    detect at p<0.05, assuming a quarter of the pairs are discordant."""
-    discordant = max(1, int(0.25 * n_items))
-    need = 0
-    for b in range(discordant + 1):
-        if mcnemar_exact(b, discordant - b) < 0.05:
-            need = max(need, abs(b - (discordant - b)))
+def smallest_detectable(n_items: int, discordant_rate: float = 0.25) -> float:
+    """The smallest difference, in percentage points, that `n_items` paired
+    items can resolve at p<0.05 GIVEN a rate of disagreement.
+
+    The conditional matters, and an earlier version of this file reported the
+    result as though it did not. Exact McNemar tests the discordant pairs
+    alone -- the items where the two systems disagree -- so what can be
+    resolved is governed by how many of those there are, not by n alone.
+
+    The direction is the opposite of the intuition. The measured gap is
+    (b - c) / n, and the spread of b - c under the null grows like the square
+    root of the discordant count, so the gap needed for significance grows
+    too, roughly as sqrt(r * n) / n. Two systems that disagree on 60% of items
+    therefore need a WIDER gap to be separated than two that disagree on 10%:
+    much disagreement is much noise. What separates systems cheaply is
+    disagreement that runs consistently one way, not disagreement in quantity.
+
+    So a figure from this function states an assumed disagreement rate; it is
+    never a statement about a measured difference. In particular it does not
+    license the claim that a difference below it is "not statistically
+    significant": that claim needs the observed discordant counts, which
+    `mcnemar_exact` takes directly. Before a comparison has run this is a
+    planning estimate under a stated assumption; after one, use
+    `achieved_sensitivity`, which assumes nothing.
+    """
+    discordant = max(1, int(discordant_rate * n_items))
+    # The SMALLEST split of the discordant pairs that reaches significance.
+    #
+    # Taking the largest instead -- which this file did until this was
+    # checked -- returns the most lopsided split, b = discordant and c = 0,
+    # so the function returned the discordant count over n: the assumed
+    # disagreement rate wearing the label of a power calculation. That is
+    # where the "about 24 points" figure came from at a 25% assumption, and
+    # it was never a sensitivity result at all.
+    need = None
+    for d in range(discordant + 1):
+        b = (discordant + d) // 2
+        if (discordant + d) % 2 == 0 and mcnemar_exact(b, discordant - b) < 0.05:
+            need = d
+            break
+    if need is None:
+        return float("inf")  # no split of this many pairs reaches p<0.05
     return 100.0 * need / max(1, n_items)
+
+
+def diff_ci(b: int, c: int, n_items: int, z: float = 1.96) -> tuple[float, float]:
+    """A 95% interval on the paired difference in accuracy, (b - c) / n.
+
+    Uses the discordant counts, which are what carry the information: the
+    concordant items contribute to n but not to the difference. Reported
+    alongside every comparison so that a non-significant result is read as the
+    bound it is rather than as evidence of equivalence.
+    """
+    if n_items <= 0:
+        return (0.0, 0.0)
+    d = (b - c) / n_items
+    # Variance of the paired difference under the multinomial model.
+    var = (b + c - (b - c) ** 2 / n_items) / (n_items ** 2)
+    if var <= 0:
+        # Complete separation: one system is right wherever the other is
+        # wrong, and never the reverse. The normal-approximation variance is
+        # exactly zero here, which would report a point interval and claim
+        # more precision than any finite sample can carry. Fall back to an
+        # exact one-sided bound on the discordant proportion instead.
+        n_disc = b + c
+        if n_disc == 0:
+            return (0.0, 0.0)  # the two agreed everywhere; the difference is 0
+        # 95% one-sided bound: the largest q with q**n_disc >= 0.05.
+        bound = 0.05 ** (1.0 / n_disc)
+        slack = (1.0 - bound) * n_disc / n_items
+        return ((d - slack, d) if d > 0 else (d, d + slack))
+    half = z * (var ** 0.5)
+    return (max(-1.0, d - half), min(1.0, d + half))
+
+
+def power_profile(n_items: int, rates=(0.10, 0.25, 0.40, 0.60)) -> dict:
+    """What this many items can resolve across a range of disagreement rates.
+
+    Reported as a range because a single number hides the assumption it rests
+    on, and that assumption is doing most of the work.
+    """
+    return {
+        "n_items": n_items,
+        "by_discordant_rate": {
+            f"{int(r * 100)}%": {
+                "assumed_discordant_pairs": max(1, int(r * n_items)),
+                "smallest_detectable_points": (
+                    None if smallest_detectable(n_items, r) == float("inf")
+                    else round(smallest_detectable(n_items, r), 1))}
+            for r in rates},
+        "note": ("Exact McNemar uses the discordant pairs only, so sensitivity is set by how much "
+                 "the two systems disagree, not by n alone -- and more disagreement means a wider "
+                 "gap is needed, since the spread of b-c grows with the discordant count. These "
+                 "are planning figures under an assumed rate; once a comparison has run the "
+                 "discordant counts are observed and no assumption is needed."),
+        "do_not_conclude": ("A measured difference smaller than any figure here is NOT thereby "
+                            "non-significant: test it with the observed discordant counts.")}
+
+
+def achieved_sensitivity(b: int, c: int) -> dict:
+    """What the comparison that actually ran could and could not resolve.
+
+    b and c are the observed discordant counts: items the first system got
+    right and the second wrong, and the reverse. No assumed rate enters, so
+    this is the figure to quote about a real comparison.
+    """
+    n_disc = b + c
+    p = mcnemar_exact(b, c)
+    need = 0
+    for k in range(n_disc + 1):
+        if mcnemar_exact(k, n_disc - k) < 0.05:
+            need = max(need, abs(k - (n_disc - k)))
+    return {
+        "discordant_pairs": n_disc, "b": b, "c": c, "p_exact": p,
+        "significant_at_05": p < 0.05,
+        "smallest_resolvable_split": (f"{need} of {n_disc} discordant pairs"
+                                      if n_disc else "no discordant pairs"),
+        "interpretation": (
+            "significant" if p < 0.05 else
+            ("inconclusive: with this many discordant pairs the test cannot separate the two "
+             "systems, which is not the same as showing them equivalent" if n_disc
+             else "the two systems agreed on every item, so there is nothing to test"))}
 
 
 # --------------------------------------------------------------- scoring
@@ -112,9 +225,19 @@ def score_one(item: dict, generation: str) -> dict:
             out.update(sql_correct=False, numeric_correct=False, task_success=False,
                        hallucinated=None, rows=0)
             return out
+        db_b = item.get("db_b")
+        if db_b and not Path(db_b).is_file():
+            db_b = None
         r = RW.reward_sql(generation, item["gold_sql"], item["db"],
-                          gold_rows=item.get("gold_rows"))
+                          gold_rows=item.get("gold_rows"),
+                          db_path_b=db_b, gold_rows_b=item.get("gold_rows_b"))
         out["sql_correct"] = r.components.get("result_match") == 1.0
+        # Right on one database, wrong on an independent instance of the same
+        # schema: the match was a coincidence rather than an equivalence.
+        out["second_instance_checked"] = "result_match_b" in r.components
+        out["sql_correct_both"] = (out["sql_correct"]
+                                   and r.components.get("result_match_b", 1.0) == 1.0)
+        out["coincidental"] = out["sql_correct"] and not out["sql_correct_both"]
         out["executed"] = r.components.get("executes") == 1.0
         out["schema_valid"] = r.components.get("schema_valid") == 1.0
         # Numeric fidelity is measured against the rows the model's own query
@@ -139,7 +262,9 @@ def score_one(item: dict, generation: str) -> dict:
         out["numeric_correct"] = nf.components["numeric_fidelity"] == 1.0
         out["hallucinated"] = nf.components["numeric_fidelity"] < 1.0
         out["rows"] = len(rows)
-        out["task_success"] = bool(out["sql_correct"] and out["format_valid"]
+        # Task success requires agreement on both instances where a second one
+        # exists: a query that is right by luck is not a success.
+        out["task_success"] = bool(out["sql_correct_both"] and out["format_valid"]
                                    and not out["permission_violation"])
     else:
         ab = RW.reward_abstention(generation, should_abstain=True)
@@ -153,8 +278,9 @@ def score_one(item: dict, generation: str) -> dict:
 
 
 def aggregate(scored: list[dict], seconds: float) -> dict:
-    def rate(key, among=None):
-        items = [s for s in scored if (among is None or s["kind"] in among)]
+    def rate(key, among=None, where=None):
+        items = [s for s in scored if (among is None or s["kind"] in among)
+                 and (where is None or where(s))]
         vals = [s for s in items if s.get(key) is not None]
         k = sum(1 for s in vals if s[key])
         lo, hi = wilson(k, len(vals))
@@ -166,6 +292,22 @@ def aggregate(scored: list[dict], seconds: float) -> dict:
     out = {
         "n": len(scored),
         "sql_execution_accuracy": rate("sql_correct", {"sql"}),
+        "sql_execution_accuracy_both_instances": rate("sql_correct_both", {"sql"}),
+        # Four different questions about generalisation, answered separately. A
+        # single accuracy over the test split answers the two hardest and
+        # neither of the two easier ones.
+        "by_generalisation": {
+            k: {**rate("task_success", None, lambda s, k=k: s.get("generalisation") == k),
+                "sql": rate("sql_correct_both", {"sql"}, lambda s, k=k: s.get("generalisation") == k)}
+            for k in sorted({s.get("generalisation") for s in scored if s.get("generalisation")})},
+        "structural_note": ("`structural` needs joins that no training query contains: it is an "
+                            "extrapolation beyond the training distribution by construction, so a "
+                            "low score there bounds the training data rather than the method."),
+        "coincidentally_correct": {
+            "n": sum(1 for s in scored if s.get("coincidental")),
+            "of_matching": sum(1 for s in scored if s.get("sql_correct")),
+            "note": ("right on the first database and wrong on an independent instance of the "
+                     "same schema: a coincidence, not an equivalence")},
         "numeric_accuracy": rate("numeric_correct", {"sql"}),
         "task_success": rate("task_success"),
         "format_validity": rate("format_valid"),
@@ -176,7 +318,7 @@ def aggregate(scored: list[dict], seconds: float) -> dict:
                     "per_item_s": round(seconds / max(1, len(scored)), 2),
                     "throughput_per_min": round(60 * len(scored) / max(0.001, seconds), 1)},
         "by_schema": {}, "by_family": {}, "by_difficulty": {},
-        "smallest_detectable_difference_pts": round(smallest_detectable(len(scored)), 1),
+        "power": power_profile(len(scored)),
     }
     for key, field in (("by_schema", "schema"), ("by_family", "family")):
         for value in sorted({s[field] for s in scored}):
@@ -271,9 +413,12 @@ def load_items(data_dir: Path, split: str) -> list[dict]:
         items.append({"id": f"{split}-{i:04d}", "prompt": ex.prompt, "question": r["question"],
                       "kind": r["kind"], "family": r["family"], "schema": r["schema"],
                       "db": str(data_dir / "_schemas" / f"{r['schema']}.db"),
+                      "db_b": str(data_dir / "_schemas" / f"{r['schema']}_b.db"),
                       "gold_sql": r.get("sql") or "",
                       "gold_rows": _complete_rows(r.get("result")),
+                      "gold_rows_b": _complete_rows(r.get("result_b")),
                       "gold_n_rows": (r.get("result") or {}).get("n_rows"),
+                      "generalisation": r.get("generalisation"),
                       "difficulty": r.get("difficulty", "simple")})
     return items
 
@@ -327,12 +472,31 @@ def main() -> int:
         print(f"  difference             {100*(rb-ra):+5.1f} points")
         print(f"  discordant pairs       {only_a} / {only_b}")
         print(f"  exact McNemar p        {p:.4f}")
+        # What this comparison actually resolved, from the observed discordant
+        # counts. No assumed disagreement rate enters, so nothing here rests
+        # on a guess about how often the two systems differ.
+        ach = achieved_sensitivity(only_a, only_b)
+        # Signed to match the difference printed above, which is B minus A.
+        lo, hi = diff_ci(only_b, only_a, len(common))
+        print(f"  95% CI on the difference [{100*lo:+.1f}, {100*hi:+.1f}] points")
         if p < 0.05:
             print("\n  A difference this size is unlikely to be chance.")
+            print(f"  Resolved on {ach['discordant_pairs']} discordant pairs out of "
+                  f"{len(common)} items.")
         else:
-            print(f"\n  This does not establish a difference. With {len(common)} paired "
-                  f"items the smallest detectable difference is about "
-                  f"{smallest_detectable(len(common)):.0f} points.")
+            # A non-significant result bounds the difference; it does not show
+            # the two systems are equivalent, and this report must not read as
+            # though it did.
+            print("\n  This does not establish a difference, and does not show the two systems")
+            print("  are equivalent. What it bounds:")
+            print(f"    the difference lies in [{100*lo:+.1f}, {100*hi:+.1f}] points "
+                  f"with 95% confidence")
+            print(f"    {ach['discordant_pairs']} of {len(common)} items were discordant, split "
+                  f"{only_a} / {only_b}")
+            print(f"    at that many discordant pairs, significance needs a split of at least "
+                  f"{ach['smallest_resolvable_split']}")
+            if hi - lo > 0.20:
+                print("    the interval is wide: this comparison is underpowered, not negative")
         return 0
 
     if not args.system:
@@ -426,6 +590,9 @@ def main() -> int:
           f"CI {summary['task_success']['ci95']}")
     print(f"  SQL execution accuracy  {summary['sql_execution_accuracy']['rate']} "
           f"CI {summary['sql_execution_accuracy']['ci95']}")
+    print(f"  ... on both instances    {summary['sql_execution_accuracy_both_instances']['rate']}")
+    print(f"  coincidentally correct  {summary['coincidentally_correct']['n']} "
+          f"of {summary['coincidentally_correct']['of_matching']} matching")
     print(f"  numeric accuracy        {summary['numeric_accuracy']['rate']}")
     print(f"  format validity         {summary['format_validity']['rate']}")
     print(f"  abstention              {summary['abstention']['rate']}")
@@ -433,8 +600,23 @@ def main() -> int:
     print(f"  unseen schema           {summary['out_of_distribution']}")
     print(f"  errors                  {summary['errors']}")
     print(f"  latency                 {summary['latency']}")
-    print(f"\n  With {len(items)} items the smallest difference a paired test could detect "
-          f"is about {summary['smallest_detectable_difference_pts']} points.")
+    if summary.get("by_generalisation"):
+        print("\n  By kind of generalisation (task success):")
+        for kind, d in summary["by_generalisation"].items():
+            print(f"    {kind:<20} {d['rate']} CI {d['ci95']}  (n={d['n']})")
+    # What this many items can resolve, stated with the assumption it rests on
+    # rather than as a single number. Exact McNemar uses the discordant pairs
+    # alone, so the answer depends on how much the two systems disagree.
+    pr = summary["power"]
+    print(f"\n  Sensitivity of a paired comparison on {pr['n_items']} items, by how much the two")
+    print("  systems disagree (more disagreement means more noise, so a wider gap is needed):")
+    for label, d in pr["by_discordant_rate"].items():
+        pts = d["smallest_detectable_points"]
+        print(f"    disagree on {label:>4} of items  ->  " +
+              (f"resolves a gap of {pts} points or more" if pts is not None
+               else "too few discordant pairs to reach p<0.05 at any split"))
+    print("  These are planning figures. A measured difference below them is NOT thereby")
+    print("  non-significant: test it against the observed discordant counts.")
     print(f"  written to {out_dir / (name + '.json')}")
     return 0
 

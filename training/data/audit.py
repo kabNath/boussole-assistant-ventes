@@ -167,6 +167,44 @@ def main() -> int:
     joins = sum(1 for r in ood if r.get("sql") and "join" in features_of(r["sql"]))
     print(f"  of those, needing a join: {joins}")
 
+    # How much discriminating power the second instance actually has.
+    #
+    # A second instance only catches a coincidence where the right answer
+    # DIFFERS between the two databases. Where a question has the same answer
+    # on both -- and some legitimately do -- running the query twice proves
+    # nothing, and counting those items as "checked on two instances" would
+    # overstate what was verified. So what is reported is the number of items
+    # where the check can bite, not the number where it ran.
+    print("\nSecond-instance discriminating power")
+    every = [r for rows in splits.values() for r in rows]
+    with_b = [r for r in every if r.get("result_b") and r.get("result")]
+    sql_items = [r for r in every if r.get("sql")]
+    if not with_b:
+        print("  no second instance recorded: every query was checked on one database only,")
+        print("  so a query that is right by coincidence cannot be detected in this build")
+    else:
+        differs = lambda r: r["result"]["fingerprint"] != r["result_b"]["fingerprint"]
+        differing = [r for r in with_b if differs(r)]
+        same = len(with_b) - len(differing)
+        share = len(differing) / len(with_b)
+        print(f"  {len(with_b)} of {len(sql_items)} gold queries ran on both instances")
+        print(f"  {len(differing)} answer differently on the second instance -- there a "
+              f"hardcoded or accidentally-right query is detectable")
+        print(f"  {same} answer the same on both -- there the second instance proves nothing")
+        print(f"  discriminating share: {share:.1%}")
+        if share < 0.5:
+            failures.append(f"the second instance discriminates on only {share:.1%} of queries: "
+                            "most items would still pass a hardcoded answer")
+        by_fam = {}
+        for r in with_b:
+            counts = by_fam.setdefault(r["family"], [0, 0])
+            counts[1] += 1
+            if differs(r):
+                counts[0] += 1
+        blind = sorted(f for f, (good, _n) in by_fam.items() if good == 0)
+        if blind:
+            print(f"  families the check is blind to: {', '.join(blind)}")
+
     # ------------------------------------------------------------- execution
     if args.recheck_sql:
         print("\nExecution recheck (every gold query, against its own schema)")

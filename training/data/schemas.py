@@ -134,6 +134,23 @@ TRAIN_SCHEMAS = [v.name for v in VARIANTS.values() if v.split_role == "train"]
 OOD_SCHEMAS = [v.name for v in VARIANTS.values() if v.split_role == "ood"]
 
 
+# A second, independent instance of the same schema, filled from a dataset
+# generated with a different seed.
+#
+# Matching a gold result on one database does not establish that two queries
+# mean the same thing: a query that hardcodes a figure, filters on the wrong
+# column whose values happen to coincide, or drops a condition that happens
+# not to bind can return exactly the right rows. Running both against a second
+# instance of the same schema, with different data, costs one more execution
+# and catches every one of those, because a coincidence does not survive a
+# change of data.
+#
+# The two instances share the schema, the column semantics and the period, and
+# differ only in the rows. Anything that is genuinely a correct query for the
+# question is correct on both.
+INSTANCES = ("a", "b")
+
+
 def build(variant: str, source_db: str | Path, out_db: str | Path) -> Path:
     """Materialises one schema variant from the synthetic dataset.
 

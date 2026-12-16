@@ -63,6 +63,7 @@ def load_prompts(data_dir: Path, schemas_dir: Path, split: str = "train") -> lis
             "kind": r["kind"],
             "schema": r["schema"],
             "db": str(schemas_dir / f"{r['schema']}.db"),
+            "db_b": str(schemas_dir / f"{r['schema']}_b.db"),
             "gold_sql": r.get("sql") or "",
             # None when the stored rows were truncated, so the reward
             # re-executes rather than comparing against a partial reference.
@@ -98,9 +99,11 @@ def make_reward_fn(weights: dict | None = None):
                                                   "note": "string"}, "closed": True},
                                  weights)
             if kind == "sql":
+                dbs_b = kwargs.get("db_b", [])
+                db_b = dbs_b[i] if i < len(dbs_b) and Path(dbs_b[i]).is_file() else None
                 r = RW.combine(r, RW.reward_sql(text, golds[i], dbs[i],
                                                 gold_rows=gold_rows[i] if i < len(gold_rows) else None,
-                                                weights=weights))
+                                                weights=weights, db_path_b=db_b))
             else:
                 # Declining is only worth rewarding because answering is too;
                 # otherwise the cheapest policy is to decline everything.
