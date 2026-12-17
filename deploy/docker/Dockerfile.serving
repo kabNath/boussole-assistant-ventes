@@ -1,0 +1,81 @@
+# Boussole -- model serving image
+#
+# This is NOT the application image. `Dockerfile` builds the dashboard, which
+# is a FastAPI app with pandas and no model; this builds the thing that holds
+# a 1.5B model on a GPU and answers /v1/answer.
+#
+# They were one image, and the Kubernetes manifests pointed at it with
+#   args: [serving/server.py, --mode=sql, ...]
+# against an ENTRYPOINT of ["python", "cli.py", "serve", ...], which composes
+# to `python cli.py serve --host 0.0.0.0 --no-browser serving/server.py
+# --mode=sql`. The pod would have started the dashboard with trailing
+# arguments it ignores, on the wrong port, with no torch installed and a GPU
+# reserved for it. Nothing in the manifest said otherwise.
+#
+# ENTRYPOINT here is the interpreter alone, so the manifests' `args` are the
+# whole command line and read as what they are.
+#
+#   docker build -f deploy/docker/Dockerfile.serving -t boussole-serving:0.1.0 .
+#   docker run --rm --gpus all -p 8080:8080 \
+#     -v /models:/models:ro -v /data:/data:ro boussole-serving:0.1.0 \
+#     serving/server.py --mode=sql --adapter=/models/sft_main/adapter \
+#     --db=/data/base.db --host=0.0.0.0 --port=8080
+#
+# NOT BUILT. No container runtime was available where this was written, so it
+# is IMPLEMENTED and not TESTED. deploy/VERIFY.md says how to move it.
+
+# CUDA 12.4 runtime: the wheels below are built against it. A slim Python base
+# has no CUDA at all, so the previous image would have run on the CPU while
+# holding a GPU reservation.
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3.11 python3.11-venv python3-pip \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN python3.11 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Pinned to what the December runs measured. An unpinned transformers or peft
+# changes how an adapter loads, which changes the model that gets served
+# without changing anything in this repository.
+RUN pip install --upgrade pip setuptools wheel \
+ && pip install --index-url https://download.pytorch.org/whl/cu124 \
+      "torch==2.6.0" \
+ && pip install \
+      "transformers==4.57.6" \
+      "peft==0.22.0" \
+      "accelerate>=1.0,<2.0" \
+      "bitsandbytes>=0.43,<1.0" \
+      "safetensors>=0.4,<1.0"
+
+RUN useradd --create-home --uid 10001 boussole \
+ && mkdir -p /models /data && chown boussole:boussole /models /data
+
+COPY --chown=boussole:boussole . /app
+WORKDIR /app
+USER boussole
+
+# Offline by default. A serving container that can reach the Hub will quietly
+# download a model when a path is wrong, instead of failing where you can see
+# it.
+ENV HF_HOME=/models/hf \
+    HF_HUB_OFFLINE=1 \
+    PORT=8080
+
+EXPOSE 8080
+VOLUME ["/models", "/data"]
+
+# /health does no I/O: a slow database cannot get the process restarted.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD python -c "import sys,urllib.request; \
+sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=4).status==200 else 1)"
+
+ENTRYPOINT ["python"]
+CMD ["serving/server.py", "--mode=sql", "--host=0.0.0.0", "--port=8080"]

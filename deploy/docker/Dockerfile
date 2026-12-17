@@ -58,13 +58,14 @@ USER boussole
 EXPOSE 8000
 VOLUME ["/data"]
 
-# Reports the application as unhealthy when it stops answering, not merely when
-# the process is gone: a server that is up but cannot read its database is of
-# no use to anyone.
+# /ready, not /api/status. /api/status aggregates the dashboard's counts and
+# was measured at 2.531 s natively, against this check's 4 s timeout -- so on
+# a busy machine the container would have been reported unhealthy and
+# restarted for being slow to render a dashboard. /ready touches the database
+# and nothing else, which is the question a health check is asking.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import sys,urllib.request,json; \
-d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/status',timeout=4)); \
-sys.exit(0 if d.get('rows',0)>0 else 1)"
+  CMD python -c "import sys,urllib.request; \
+sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=4).status==200 else 1)"
 
 ENTRYPOINT ["python", "cli.py", "serve", "--host", "0.0.0.0", "--no-browser"]
 CMD ["--port", "8000"]

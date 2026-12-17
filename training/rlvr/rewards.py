@@ -40,6 +40,21 @@ SELECTISH = re.compile(r"^\s*(select|with)\b", re.I)
 # hallucinating. The grouped form is tried first, then a plain number.
 NUMBER = re.compile(r"-?\d{1,3}(?:[,\u202f ]\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?")
 
+# A date is not a list of signed numbers. `2024-01-01` was read as the three
+# figures 2024, -1 and -1, because the hyphens parse as minus signs; a note
+# that merely named the period it covered was therefore scored as stating
+# several figures that appear in no row. Every date-shaped span is removed
+# before the numbers are read, so a date contributes none. This is a
+# measurement fix: it changes no model and no training signal, and the
+# numeric figures measured before it are inflated by an amount that depends
+# on how often the prose names a date.
+DATELIKE = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?"  # 2024-01-01, with a time
+    r"|\d{4}-\d{2}(?!\d)"                                 # 2024-01, a month
+    r"|\d{2}/\d{2}/\d{4}|\d{4}/\d{2}/\d{2}"               # 31/12/2024, 2024/12/31
+    r"|\d{2}:\d{2}(?::\d{2})?"                            # a bare clock time
+)
+
 # What a query may cost. A reward function that can be made to hang is a
 # denial of service against your own training run.
 ROW_BUDGET = 5000
@@ -126,6 +141,9 @@ def extract_sql(text: str) -> str | None:
 
 
 def numbers_in(text: str) -> list[float]:
+    # Dates are blanked rather than deleted, so the characters around them
+    # keep their spacing and a figure that abuts a date is still read.
+    text = DATELIKE.sub(lambda m: " " * len(m.group(0)), text or "")
     out = []
     for m in NUMBER.finditer(text or ""):
         try:

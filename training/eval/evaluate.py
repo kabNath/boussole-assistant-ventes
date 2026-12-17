@@ -209,7 +209,12 @@ def achieved_sensitivity(b: int, c: int) -> dict:
 # metrics were separated scored "stated no figure" and "stated a false figure"
 # identically, so a number from one side of this boundary is not comparable
 # with a number from the other without saying so. Stamped into every report.
-METRICS_VERSION = "2026-12-16-separated"
+METRICS_VERSION = "2026-12-17-dates-excluded"
+# Bumped because `numbers_in` no longer reads a date as signed numbers.
+# Every numeric and business figure measured under
+# "2026-12-16-separated" counted each date in the prose as several
+# unsupported figures, so those rates are inflated. `--compare` warns
+# across the change rather than differencing the two.
 
 
 def archive_existing(out_dir: Path, name: str, overwrite: bool = False
@@ -454,6 +459,19 @@ def hf_generator(model_id: str, revision: str, adapter: str | None = None,
     sys.path.insert(0, str(ROOT / "training" / "sft"))
     import format as FMT
 
+    # Before anything is fetched. Placed after the tokenizer load, this
+    # surfaced as five minutes of Hub retries and a network error, so the
+    # message a user got was about a proxy rather than about the precision
+    # they asked for.
+    if quantisation.startswith("q"):
+        raise SystemExit(
+            f"{quantisation} is a GGUF precision and transformers cannot load it.\n"
+            f"  Convert and serve it through Ollama, then evaluate that:\n"
+            f"    bash gpu/quantise_gguf.sh <name>\n"
+            f"    python training/eval/evaluate.py --system baseline-ollama \\\n"
+            f"      --ollama-model boussole-<name>-{quantisation} \\\n"
+            f"      --quantisation {quantisation} --split val")
+
     tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
     load: dict = {"dtype": "auto", "device_map": "auto"}
     if quantisation in ("nf4", "int8"):
@@ -554,11 +572,21 @@ def main() -> int:
     ap.add_argument("--revision", default="@lock")
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--quantisation", default="bf16",
-                    choices=["bf16", "fp16", "nf4", "int8"],
-                    help="the precision to load the model in. Measure a distillation "
+                    choices=["bf16", "fp16", "nf4", "int8",
+                             # GGUF precisions. These are not loadable by
+                             # transformers, so they are served through Ollama
+                             # or llama.cpp and reached with
+                             # `--system baseline-ollama --ollama-model <tag>`.
+                             # Accepted here so the report RECORDS which
+                             # precision produced the figure: a quantisation
+                             # comparison whose reports all say "bf16" compares
+                             # nothing.
+                             "q8_0", "q5_k_m", "q4_k_m", "q4_0"],
+                    help="the precision the model was served in. Measure a distillation "
                          "teacher in the precision the distillation will hold it in, "
                          "which is nf4; a BF16 figure describes a different model from "
-                         "the one in the loop.")
+                         "the one in the loop. The q* values are GGUF and are served "
+                         "through Ollama, not loaded by transformers.")
     ap.add_argument("--split", default="test", choices=["train", "val", "test"])
     ap.add_argument("--data", default=str(ROOT / "training" / "datasets"))
     ap.add_argument("--out", default=str(ROOT / "runs" / "eval"))

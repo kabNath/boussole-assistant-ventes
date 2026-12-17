@@ -633,23 +633,41 @@ def main() -> int:
               f"treat a figure close to the budget as over it.", file=sys.stderr)
         return 1
 
-    # The teacher's measured quality, before anything is loaded.
+    # The teacher's measured quality, before anything is loaded. The verdict
+    # travels into the run summary: a reader of the adapter directory must be
+    # able to see that the gate refused and was overridden, without having the
+    # run log beside them.
+    quality_verdict = {"checked": False, "reason": "no gate configured"}
     gate = cfg["teacher"].get("quality_gate") or {}
     t_rep, s_rep = gate.get("teacher_report"), gate.get("student_report")
     if t_rep and s_rep and Path(t_rep).is_file() and Path(s_rep).is_file():
         good, why, facts = teacher_is_worth_distilling(
             t_rep, s_rep, float(gate.get("margin_points", 5.0)),
             expect_quantisation=("nf4" if cfg["teacher"].get("load_in_4bit") else "bf16"))
+        quality_verdict = {"checked": True, "passed": bool(good), "why": why,
+                           "facts": facts}
         print(f"\nteacher quality: {why}")
         if not good and not args.ignore_teacher_quality:
             print("\nrefusing to distil. Pass --ignore-teacher-quality to override, and "
                   "say in the write-up that you did.", file=sys.stderr)
             return 1
     elif t_rep or s_rep:
+        # A gate that a missing file defeats is not a gate. The config NAMES
+        # the reports, so their absence is an unmeasured teacher, not an
+        # unguarded one -- and that refuses like any other failure, through
+        # the same explicit override. Deleting a report used to turn the
+        # check into a printed warning that a main run walked straight past.
+        quality_verdict = {"checked": False, "passed": False,
+                           "reason": f"a report is missing: {t_rep} or {s_rep}"}
         print(f"\nteacher quality: NOT CHECKED -- {t_rep} or {s_rep} is missing. "
               f"Measure the teacher on the validation split first; a larger model is "
               f"not automatically a better teacher, and here the 7B base scored 19.67% "
-              f"against the 1.5B student's 67.21%.")
+              f"against the 1.5B student's 67.21%.", file=sys.stderr)
+        if not args.ignore_teacher_quality:
+            print("\nrefusing to distil towards an unmeasured teacher. Measure it, or "
+                  "pass --ignore-teacher-quality and say in the write-up that you did.",
+                  file=sys.stderr)
+            return 1
     else:
         print("\nteacher quality: no gate configured. Set teacher.quality_gate so this "
               "run cannot distil towards a worse model unnoticed.")
@@ -796,8 +814,17 @@ def main() -> int:
     elapsed = time.monotonic() - began
     summary = {"mode": args.mode, "steps": state["step"], "seconds": round(elapsed, 1),
                "spend": spend, "n_valid_support": n_valid,
-               "teacher": cfg["teacher"]["id"], "student_adapter": adapter_from,
+               "teacher": cfg["teacher"]["id"],
+               # Which teacher, not just which family. The summary recorded the
+               # student's adapter and only the teacher's base id, so a run
+               # distilling from the BASE 7B (21.31%) and one distilling from
+               # the specialised 7B (88.52%) wrote byte-identical summaries.
+               # The distinction is the whole experiment, and it was legible
+               # only in the run log.
+               "teacher_adapter": cfg["teacher"].get("adapter_from"),
+               "student_adapter": adapter_from,
                "ignored_teacher_quality": bool(args.ignore_teacher_quality),
+               "quality_gate": quality_verdict,
                "prompt_order_seed": int(cfg["train"].get("seed", 20261216)),
                "comparable_with": ("the other mode run from this same config and seed: "
                                    "same prompts, same order, same step count. Tokens and "

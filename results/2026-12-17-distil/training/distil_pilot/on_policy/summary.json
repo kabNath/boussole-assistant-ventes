@@ -1,0 +1,16 @@
+{
+  "mode": "on_policy",
+  "steps": 100,
+  "seconds": 613.1,
+  "spend": {
+    "tokens": 9965,
+    "forward_passes": 300,
+    "updates": 100
+  },
+  "n_valid_support": 151665,
+  "teacher": "Qwen/Qwen2.5-7B-Instruct",
+  "student_adapter": "runs/sft_main/adapter",
+  "ignored_teacher_quality": true,
+  "prompt_order_seed": 20261216,
+  "comparable_with": "the other mode run from this same config and seed: same prompts, same order, same step count. Tokens and forward passes differ by construction and are recorded rather than matched."
+}

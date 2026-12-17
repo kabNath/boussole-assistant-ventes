@@ -29,42 +29,75 @@ been run yet. Nothing below is an estimate: each figure names the thing it was
 measured on and the machine it was measured on, and anything not yet measured
 is listed as not measured rather than projected.
 
-### Measured on a GPU, 16 December 2026
+### Measured on a GPU, 16–17 December 2026
 
-Full detail, including what each figure does and does not establish, in
+The training phase is closed. Full detail, including what each figure does and
+does not establish, in
+[results/2026-12-17-distil](results/2026-12-17-distil/README.md),
 [results/2026-12-16-teacher](results/2026-12-16-teacher/README.md) and
 [results/2026-12-16-rtx4090](results/2026-12-16-rtx4090/README.md).
 
-All figures below are NF4 on the 122 validation questions, under the
-separated metric definitions.
+All figures below are NF4 on the 122 **validation** questions. The test split
+has not been touched; the final independent evaluation is step 7 of
+[deploy/RUNBOOK-GPU.md](deploy/RUNBOOK-GPU.md).
 
-| Model | SQL accuracy |
-|---|---:|
-| Qwen2.5-1.5B-Instruct, base | 11.48% |
-| Qwen2.5-7B-Instruct, base | 21.31% |
-| Qwen2.5-7B-Instruct, QLoRA (teacher) | 88.52% |
-| **Qwen2.5-1.5B-Instruct, QLoRA (student)** | **90.16%** |
+| Model | SQL accuracy | 95% CI |
+|---|---:|---|
+| Qwen2.5-1.5B-Instruct, base | 11.48% | |
+| Qwen2.5-7B-Instruct, base | 21.31% | |
+| Qwen2.5-7B-Instruct, QLoRA (teacher) | 88.52% | [81.7, 93.0] |
+| Supervised distillation, pilot | 90.16% | [83.6, 94.3] |
+| On-policy distillation, pilot | 59.02% | [50.1, 67.3] |
+| **Qwen2.5-1.5B-Instruct, QLoRA (student, SFT main)** | **90.16%** | [83.6, 94.3] |
 
 Agentic policies, mean return: SFT −1.27, agentic RL V1 −1.23, **agentic SFT
 +2.74**, agentic SFT + RL V2 +2.80, oracle through the tools +5.30.
 
+**Selected, provisionally: SFT main for SQL, Agentic SFT main for the agentic
+mode.** Provisional because both were selected on validation. If the test-split
+evaluation disagrees, the test figure stands.
+
 **The 7B teacher does not beat the 1.5B student.** QLoRA took it from 21.31%
 to 88.52%, so the task was learnable for it — and it is still 1.64 points
 behind. On 122 items with 24 discordant pairs the two are not separable
-(95% CI [−9.5, +6.2] points), so the student is not shown to be better
-either; what is shown is that the teacher is not measurably better, which is
-not enough to justify holding it in a distillation loop. The quality gate
-refuses on exactly that.
+(p = 0.8388, 95% CI [−9.5, +6.2] points), so the student is not shown to be
+better either; what is shown is that the teacher is not measurably better,
+which is not enough to justify holding it in a distillation loop. The quality
+gate refuses on exactly that.
 
-**The student's SQL is right and its prose invents figures.** 90.16% SQL
-accuracy, and on 84.3% of items the note states a number that appears in no
-row the query returned; 15.7% state no number at all; 3.3% quote the right
-headline figure. This is structural, not a training failure: the single-shot
-format asks for `{intent, sql, note}` in one generation, so the note is
-written before the query runs and any figure in it is invented unless the
-model computed the aggregate in its head. It is the measured argument for the
-agentic path, which sees the rows before answering. Not fixed: fixing the
-format means retraining.
+**Distillation was run anyway, with the gate overridden, and did not help.**
+Every run records `ignored_teacher_quality: true`. Supervised distillation
+matched the student's score exactly — and matching is not equivalence: twelve
+questions changed hands, six each way, and the 95% interval on the paired
+difference is [−5.6, +5.6] points, so a real difference up to about 5.6 points
+either way is still consistent with the data. p = 1.0000 is a failure to
+detect, not a finding of sameness. On-policy distillation was worse by 31.15
+points (p < 0.0001, CI [−40.0, −22.3]): the run diverged, its loss rose from
+0.53 to 1.84, gradient-norm spikes coincided with generations collapsing to 13
+tokens, and 30 of 122 outputs were not valid JSON. One pilot configuration
+diverging does not show the method cannot work here; no second run was made.
+
+**The student's SQL is right and its prose states figures it did not retrieve.**
+90.16% SQL accuracy, and on at least 72.1% of items the note states a number
+appearing in no row the query returned. The cause is structural, not a training
+failure: the single-shot format asks for `{intent, sql, note}` in one
+generation, so the note is written before the query runs, and any figure in it
+is invented unless the model computed the aggregate in its head. It is the
+measured argument for the agentic path, which sees the rows before answering.
+Not fixed: fixing the format means retraining.
+
+> **Correction, 17 December.** This section previously gave that last figure as
+> 84.3%, and said the teacher hallucinated on 100% of items against the
+> student's 84.3%. Both came from a defect in the figure extractor, which read
+> `2024-01-01` as the three figures 2024, −1 and −1 — so a note that merely
+> named its date range was scored as stating figures found in no row. The
+> 72.1% above is a lower bound computed from the stored per-item records; the
+> true value is between it and the 84.4% as measured. The
+> **teacher-versus-student prose comparison is withdrawn entirely**: the
+> artefact is three times larger for the teacher, so that comparison was
+> reading how often each model's prose mentions a date. The extractor is fixed
+> and `METRICS_VERSION` is bumped, so no report from either side of the change
+> is differenced against the other. Correct figures need the evaluation re-run.
 
 ### Earlier figures, before the metrics were separated
 

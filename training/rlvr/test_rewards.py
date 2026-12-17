@@ -299,6 +299,8 @@ def main() -> int:
     hedge = "I am certain, confident and sure. " * 20
     check("confidence without a query earns nothing", R.reward_sql(hedge, gold, str(db)).total <= 0)
 
+    test_dates_are_not_figures()
+
     print(f"test_rewards: {checks - len(fails)}/{checks} checks pass")
     if fails:
         print(f"\n{len(fails)} failure(s):", file=sys.stderr)
@@ -307,6 +309,38 @@ def main() -> int:
         return 1
     print("test_rewards: no generation collected reward without doing the task")
     return 0
+
+
+def test_dates_are_not_figures():
+    """A date is not a list of signed numbers.
+
+    `2024-01-01` parsed as 2024, -1, -1 because the hyphens read as minus
+    signs, so a note that merely named its period was scored as stating three
+    figures that appear in no row. This inflated every numeric and business
+    rate measured before the fix; the exact amount depends on how often the
+    prose names a date, which is why the metrics version was bumped rather
+    than the old reports silently recompared.
+    """
+    cases = [
+        ("Total sales for 2024-01-01 to 2024-12-31 were 48120.50.", [48120.5]),
+        ("Revenue between 2023-07-01 and 2023-07-31.", []),
+        ("Figures for 2024-07 period.", []),
+        ("Run at 2024-03-05 14:30, total 1817.46.", [1817.46]),
+        ("31/12/2024 gave 900.", [900.0]),
+        ("2024/12/31 gave 900.", [900.0]),
+        # Still read: a real negative, a grouped figure, a bare year.
+        ("A loss of -12.5 percent.", [-12.5]),
+        ("Revenue 4,339 and 2,063.", [4339.0, 2063.0]),
+        ("Temperature -7 degrees in 2024.", [-7.0, 2024.0]),
+        ("See the table above.", []),
+    ]
+    for text, want in cases:
+        check(f"numbers_in({text[:34]!r})", R.numbers_in(text) == want,
+              f"{R.numbers_in(text)} != {want}")
+    # A five-digit run is not a date, so it must survive untouched.
+    check("a long digit run is not masked",
+          R.numbers_in("order 20241231 total 5") == [20241231.0, 5.0])
+
 
 
 if __name__ == "__main__":

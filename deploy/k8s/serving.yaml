@@ -67,7 +67,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: server
-          image: boussole:0.1.0
+          image: boussole-serving:0.1.0
           imagePullPolicy: IfNotPresent
           args:
             - serving/server.py
@@ -142,7 +142,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
       containers:
         - name: server
-          image: boussole:0.1.0
+          image: boussole-serving:0.1.0
           args:
             - serving/server.py
             - --mode=agentic

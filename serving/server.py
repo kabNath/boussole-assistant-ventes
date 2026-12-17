@@ -245,7 +245,13 @@ class Engine:
     # ------------------------------------------------------------- health
 
     def ready(self) -> tuple[bool, dict]:
-        detail = {"model": self.model is not None, "database": False, "schema": self.schema}
+        # `mode` first, as the SQL engine reports it. It was missing here, so
+        # the agentic server's /ready was the one that did not say which mode
+        # it was in -- and an agentic adapter served in SQL mode is the
+        # mistake this field exists to catch.
+        detail = {"mode": self.MODE, "model": self.model is not None,
+                  "database": False, "schema": self.schema,
+                  "budget": asdict(self.budget) if getattr(self, "budget", None) else None}
         try:
             con = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
             con.execute("SELECT 1").fetchone()

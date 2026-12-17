@@ -86,6 +86,18 @@ def main() -> int:
     ap.add_argument("--warmup", type=int, default=3)
     ap.add_argument("--timeout", type=float, default=120.0)
     ap.add_argument("--out", default="runs/serving/benchmark.json")
+    # Recorded, not used to change the requests: both modes answer on
+    # /v1/answer and the server decides what it does with a question. But a
+    # benchmark file that does not say which mode it measured is
+    # indistinguishable from the other one, and the two have latencies that
+    # differ by an order of magnitude. The server's own /health reports its
+    # mode, and a mismatch with this flag is reported rather than assumed away.
+    ap.add_argument("--mode", choices=["sql", "agentic"], default=None,
+                    help="the mode the server under test is running, recorded in "
+                         "the output and checked against what the server reports")
+    ap.add_argument("--quantisation", default=None,
+                    help="the precision the server is holding the model in, recorded "
+                         "in the output so two benchmark files can be told apart")
     args = ap.parse_args()
 
     status, ready, _ = post(args.url + "/v1/answer", {"question": "ping"}, args.timeout)
@@ -98,6 +110,7 @@ def main() -> int:
     if not ready_body.get("ready"):
         print(f"the server is up but not ready: {ready_body}", file=sys.stderr)
         return 1
+    served_mode = ready_body.get("mode")
     print(f"server ready: {ready_body}\n")
 
     print(f"warm-up: {args.warmup} request(s), discarded")
@@ -193,6 +206,16 @@ def main() -> int:
     if failed:
         print(f"\n  {len(failed)} request(s) failed; the latencies above cover the "
               f"{len(ok)} that did not.")
+
+    summary["mode"] = args.mode
+    summary["quantisation"] = args.quantisation
+    summary["concurrency"] = args.concurrency
+    summary["url"] = args.url
+    if args.mode and served_mode and args.mode != served_mode:
+        summary["mode_mismatch"] = (
+            f"--mode={args.mode} but the server reports {served_mode}. The figures "
+            f"below describe {served_mode}.")
+        print(f"\n  WARNING: {summary['mode_mismatch']}")
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

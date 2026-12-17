@@ -322,6 +322,19 @@ def main() -> int:
           src.count("as_served(tok, prompt)") >= 2,
           f"{src.count('as_served(tok, prompt)')} call(s)")
 
+    print("\nThe quality gate cannot be defeated by a missing file")
+    check("an absent report refuses rather than warning",
+          "refusing to distil towards an unmeasured teacher" in src,
+          "a named-but-missing report used to print a warning a main run walked past")
+    check("and the override is the same explicit flag",
+          src.count("--ignore-teacher-quality and say in the write-up") >= 1)
+    check("the verdict reaches the run summary",
+          '"quality_gate": quality_verdict' in src,
+          "a reader of the adapter directory could not see the gate was overridden")
+    check("and so does the teacher's own adapter",
+          '"teacher_adapter": cfg["teacher"].get("adapter_from")' in src,
+          "base-teacher and specialised-teacher runs wrote identical summaries")
+
     print("\nThe two modes cannot share a directory")
     check("the mode is part of the output path",
           'Path(cfg["output_dir"]) / args.mode' in src)

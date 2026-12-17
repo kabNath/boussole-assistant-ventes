@@ -31,6 +31,37 @@ services:
       - ollama
     restart: unless-stopped
 
+  # The model server. Behind a profile, because it needs a GPU and most
+  # machines running the dashboard do not have one:
+  #   docker compose -f deploy/docker/compose.yaml --profile serving up
+  serving:
+    profiles: ["serving"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.serving
+    image: boussole-serving:0.1.0
+    command:
+      - serving/server.py
+      - --mode=sql
+      - --adapter=/models/sft_main/adapter
+      - --db=/data/base.db
+      - --host=0.0.0.0
+      - --port=8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # Read-only: the server must never write to the model volume.
+      - ${BOUSSOLE_MODELS:-./models}:/models:ro
+      - boussole-data:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
   ollama:
     image: ollama/ollama:latest
     volumes:

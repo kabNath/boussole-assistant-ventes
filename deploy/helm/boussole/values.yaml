@@ -2,7 +2,11 @@
 # installed this chart. See deploy/STATUS.md.
 
 image:
-  repository: boussole
+  # The SERVING image, not the application image. `boussole:` builds the
+  # dashboard, which has no torch and no CUDA; its ENTRYPOINT is
+  # `python cli.py serve`, so the args below would have appended to it and
+  # started the dashboard instead of the model server, on a reserved GPU.
+  repository: boussole-serving
   tag: "0.1.0"
   pullPolicy: IfNotPresent
 

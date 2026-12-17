@@ -61,6 +61,13 @@ jobs:
       - name: Serving
         run: python serving/test_serving.py
 
+      # Needs no cluster and no container runtime: it reads the manifests and
+      # the Dockerfiles beside each other. The defect it was written for --
+      # manifests whose args append to the wrong image's entrypoint -- is
+      # invisible to `kubectl apply`, which would have succeeded.
+      - name: Deployment manifests agree with the images
+        run: python deploy/test_deploy.py
+
       - name: Agentic evaluation is really agentic
         run: |
           python training/eval/evaluate_agentic.py --split val --limit 12 \
