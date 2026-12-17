@@ -29,6 +29,18 @@ from pathlib import Path
 ALLOWED_DATA = {"demo/demo_sales.csv", "demo/demo_sales_b.csv"}
 MAX_DATA_BYTES = 5 * 1024 * 1024
 
+# A credential-shaped assignment whose value is not a placeholder. Caught
+# nothing for a published doc that set BOUSSOLE_USER to a real first name as
+# its example: not a secret, so no secret pattern matched, but the author's
+# own name in a public repository all the same -- and scrubbed out of the run
+# logs by the same release that left it standing in the documentation.
+EXAMPLE_IDENTITY = re.compile(
+    r"""(?:BOUSSOLE_USER|APP_USER|ADMIN_USER|DB_USER|USERNAME)\s*=\s*["']([^"'<$][^"']{1,40})["']""")
+PLACEHOLDERS = re.compile(
+    r"^(?:your|my|<|\$|\{|changeme|example|placeholder|user\b|username\b"
+    r"|admin\b|test|demo\b|boussole\b|root\b|someone\b|name\b|alice\b|bob\b)",
+    re.I)
+
 SECRET_PATTERNS = [
     (r"(?i)\bapi[_-]?key\s*[:=]\s*['\"][^'\"]{8,}", "an API key"),
     (r"(?i)\b(password|passwd|secret)\s*[:=]\s*['\"][^'\"]{4,}", "a password or secret"),
@@ -94,6 +106,17 @@ def main() -> int:
                 if ALLOW_PRAGMA in lines[idx]:
                     continue
                 problems.append(f"{f}:{idx + 1}: looks like {what}")
+
+        for m in EXAMPLE_IDENTITY.finditer(text):
+            value = m.group(1)
+            if PLACEHOLDERS.match(value):
+                continue
+            idx = text[:m.start()].count("\n")
+            if ALLOW_PRAGMA in lines[idx]:
+                continue
+            problems.append(
+                f"{f}:{idx + 1}: a username example set to {value!r}, which reads as a "
+                f"real name rather than a placeholder. Use <your-username>.")
 
     if problems:
         print("privacy_check FAILED — these must not reach Git:\n")

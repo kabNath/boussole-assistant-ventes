@@ -115,7 +115,7 @@ treat it as a separate labelled arm, never as a silent replacement.
 ## 6. Serve the application
 
 ```powershell
-$env:BOUSSOLE_USER = "nathan"
+$env:BOUSSOLE_USER = "<your-username>"
 $env:BOUSSOLE_PASSWORD = "<choose one>"   # never commit this
 $env:SALES_DB = "demo\demo_sales.db"      # synthetic data, for a demonstration
 python server.py
