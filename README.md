@@ -2,7 +2,7 @@
 
 Boussole is a local business intelligence assistant. Ask about sales, inspect the SQL and rows behind the answer, then check policy claims against the source documents. The demo contains 3,651 synthetic transactions.
 
-[Run the demo](#installation) · [Architecture](docs/ARCHITECTURE.md) · [Final evaluation](results/2026-12-19-final/README.md) · [Deployment evidence](deploy/STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+[Run the demo](#installation) · [Architecture](docs/ARCHITECTURE.md) · [Results and charts](results/portfolio/README.md) · [Final evaluation](results/2026-12-19-final/README.md) · [Deployment evidence](deploy/STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
 ## Try a question with two sources
 

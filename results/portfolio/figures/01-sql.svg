@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 418" width="960" height="418" role="img" font-family="Arial, sans-serif"><title>The SQL model solved 44 of 139 tasks</title>
+<rect x="0" y="0" width="960.00" height="418" fill="#f5f8fa" rx="14"/>
+<rect x="32" y="30" width="20.00" height="6" fill="#00786c" rx="3"/>
+<text x="64" y="39" font-size="16" font-weight="700" fill="#00786c" text-anchor="start">01   /   HELD-OUT TEST     •     SQL SFT     /     NF4</text>
+<text x="32" y="87" font-size="33" font-weight="700" fill="#112d40" text-anchor="start">The SQL model solved 44 of 139 tasks</text>
+<text x="32" y="394" font-size="17" font-weight="400" fill="#405b6c" text-anchor="start">The normalised schema accounts for 103 of 139 cases. Task mix varies across schemas.</text>
+<text x="32" y="149" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">All schemas</text>
+<rect x="255" y="130" width="395.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="255" y="130" width="125.04" height="24" fill="#00786c" rx="3"/>
+<text x="787" y="149" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">44/139</text>
+<text x="928" y="149" font-size="23" font-weight="700" fill="#00786c" text-anchor="end">31.65%</text>
+<rect x="32" y="178" width="896.00" height="1" fill="#c7d5dd" rx="0"/>
+<text x="32" y="229" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Base</text>
+<rect x="255" y="210" width="395.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="255" y="210" width="219.44" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="229" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">10/18</text>
+<text x="928" y="229" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">55.56%</text>
+<text x="32" y="288" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Renamed</text>
+<rect x="255" y="269" width="395.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="255" y="269" width="153.61" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="288" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">7/18</text>
+<text x="928" y="288" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">38.89%</text>
+<text x="32" y="347" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Normalised</text>
+<rect x="255" y="328" width="395.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="255" y="328" width="103.54" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="347" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">27/103</text>
+<text x="928" y="347" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">26.21%</text>
+</svg>

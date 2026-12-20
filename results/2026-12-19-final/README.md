@@ -84,3 +84,5 @@ Docker Compose also sent traces from real SQL and agent requests to the OpenTele
 ## Reproduction boundaries
 
 The [quickstart](../../docs/QUICKSTART.md) builds the synthetic dataset. Use the [local integration guide](../../deploy/docker/LOCAL-INTEGRATION.md) with your own adapters and model cache for GPU serving. The public repository omits private adapters, raw generations and local runtime logs. The author checked the three evaluation files and the integration bundle against their saved SHA-256 manifests. The published tables are aggregates from those reports.
+
+[Explore the consolidated results and training curves](../portfolio/README.md).

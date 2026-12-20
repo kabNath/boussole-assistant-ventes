@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" font-family="Arial, sans-serif"><title>Training loss in two distillation pilots</title>
+<rect x="0" y="0" width="960.00" height="432" fill="#f5f8fa" rx="14"/>
+<rect x="32" y="30" width="20.00" height="6" fill="#00786c" rx="3"/>
+<text x="64" y="39" font-size="16" font-weight="700" fill="#00786c" text-anchor="start">05   /   TRAINING     •     100 STEPS EACH</text>
+<text x="32" y="87" font-size="33" font-weight="700" fill="#112d40" text-anchor="start">Training loss in two distillation pilots</text>
+<text x="32" y="408" font-size="17" font-weight="400" fill="#405b6c" text-anchor="start">Dots show averages over ten consecutive steps. The two methods use different training data.</text>
+<text x="80" y="133" font-size="20" font-weight="700" fill="#00786c" text-anchor="start">Supervised</text>
+<rect x="80" y="334" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="70" y="340" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.00</text>
+<rect x="80" y="251.0" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="70" y="257.0" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.30</text>
+<rect x="80" y="168" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="70" y="174" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.60</text>
+<polyline fill="none" stroke="#00786c" stroke-width="3" points="80.0,323.2 120.0,301.5 160.0,255.7 200.0,292.8 240.0,329.9 280.0,320.9 320.0,281.2 360.0,321.3 400.0,280.4 440.0,275.0"/>
+<circle cx="80" cy="323.1839089007117" r="5" fill="#00786c"/>
+<circle cx="120" cy="301.5078942257921" r="5" fill="#00786c"/>
+<circle cx="160" cy="255.69365614442114" r="5" fill="#00786c"/>
+<circle cx="200" cy="292.840083701604" r="5" fill="#00786c"/>
+<circle cx="240" cy="329.87501092249295" r="5" fill="#00786c"/>
+<circle cx="280" cy="320.9190475063806" r="5" fill="#00786c"/>
+<circle cx="320" cy="281.22460285054206" r="5" fill="#00786c"/>
+<circle cx="360" cy="321.3454422575499" r="5" fill="#00786c"/>
+<circle cx="400" cy="280.3738952839437" r="5" fill="#00786c"/>
+<circle cx="440" cy="275.03877041783807" r="5" fill="#00786c"/>
+<text x="80" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">0–9</text>
+<text x="200" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">30–39</text>
+<text x="320" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">60–69</text>
+<text x="440" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">90–99</text>
+<text x="534" y="133" font-size="20" font-weight="700" fill="#315fa4" text-anchor="start">On-policy</text>
+<rect x="534" y="334" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="524" y="340" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.00</text>
+<rect x="534" y="251.0" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="524" y="257.0" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.30</text>
+<rect x="534" y="168" width="366.00" height="1" fill="#b7cad6" rx="0"/>
+<text x="524" y="174" font-size="16" font-weight="400" fill="#405b6c" text-anchor="end">0.60</text>
+<polyline fill="none" stroke="#315fa4" stroke-width="3" points="534.0,286.4 574.0,268.5 614.0,222.8 654.0,277.5 694.0,287.6 734.0,311.1 774.0,298.8 814.0,304.8 854.0,312.0 894.0,209.0"/>
+<circle cx="534" cy="286.4410562602182" r="5" fill="#315fa4"/>
+<circle cx="574" cy="268.4609087494512" r="5" fill="#315fa4"/>
+<circle cx="614" cy="222.7862249116103" r="5" fill="#315fa4"/>
+<circle cx="654" cy="277.48816738060367" r="5" fill="#315fa4"/>
+<circle cx="694" cy="287.6379009212057" r="5" fill="#315fa4"/>
+<circle cx="734" cy="311.1089010356615" r="5" fill="#315fa4"/>
+<circle cx="774" cy="298.75684128670645" r="5" fill="#315fa4"/>
+<circle cx="814" cy="304.7512280625136" r="5" fill="#315fa4"/>
+<circle cx="854" cy="312.02377150487155" r="5" fill="#315fa4"/>
+<circle cx="894" cy="209.02809275329733" r="5" fill="#315fa4"/>
+<text x="534" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">0–9</text>
+<text x="654" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">30–39</text>
+<text x="774" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">60–69</text>
+<text x="894" y="363" font-size="16" font-weight="400" fill="#405b6c" text-anchor="middle">90–99</text>
+</svg>

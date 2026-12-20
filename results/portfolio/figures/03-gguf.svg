@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 364" width="960" height="364" role="img" font-family="Arial, sans-serif"><title>SQL accuracy across three GGUF formats</title>
+<rect x="0" y="0" width="960.00" height="364" fill="#f5f8fa" rx="14"/>
+<rect x="32" y="30" width="20.00" height="6" fill="#00786c" rx="3"/>
+<text x="64" y="39" font-size="16" font-weight="700" fill="#00786c" text-anchor="start">03   /   VALIDATION     •     OLLAMA     /     122 ITEMS</text>
+<text x="32" y="87" font-size="33" font-weight="700" fill="#112d40" text-anchor="start">SQL accuracy across three GGUF formats</text>
+<text x="32" y="340" font-size="17" font-weight="400" fill="#405b6c" text-anchor="start">All three runs returned a valid format on 122/122 items. The ranking applies to this split.</text>
+<text x="32" y="158" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Q4_K_M</text>
+<rect x="178" y="139" width="470.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="178" y="139" width="346.72" height="24" fill="#00786c" rx="3"/>
+<text x="787" y="158" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">90/122</text>
+<text x="928" y="158" font-size="23" font-weight="700" fill="#00786c" text-anchor="end">73.77%</text>
+<text x="32" y="224" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Q8_0</text>
+<rect x="178" y="205" width="470.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="178" y="205" width="327.46" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="224" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">85/122</text>
+<text x="928" y="224" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">69.67%</text>
+<text x="32" y="290" font-size="22" font-weight="600" fill="#112d40" text-anchor="start">Q5_K_M</text>
+<rect x="178" y="271" width="470.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="178" y="271" width="296.64" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="290" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">77/122</text>
+<text x="928" y="290" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">63.11%</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" font-family="Arial, sans-serif"><title>The agent reached its budget in 92 episodes</title>
+<rect x="0" y="0" width="960.00" height="432" fill="#f5f8fa" rx="14"/>
+<rect x="32" y="30" width="20.00" height="6" fill="#00786c" rx="3"/>
+<text x="64" y="39" font-size="16" font-weight="700" fill="#00786c" text-anchor="start">02   /   HELD-OUT TEST     •     AGENT SFT     /     BF16</text>
+<text x="32" y="87" font-size="33" font-weight="700" fill="#112d40" text-anchor="start">The agent reached its budget in 92 episodes</text>
+<text x="32" y="408" font-size="17" font-weight="400" fill="#405b6c" text-anchor="start">28 of 33 scorable final SQL answers were correct. That fraction excludes 106 episodes.</text>
+<text x="32" y="152" font-size="19" font-weight="600" fill="#112d40" text-anchor="start">Budget exhausted</text>
+<rect x="352" y="133" width="330.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="352" y="133" width="218.42" height="24" fill="#b64622" rx="3"/>
+<text x="787" y="152" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">92/139</text>
+<text x="928" y="152" font-size="23" font-weight="700" fill="#b64622" text-anchor="end">66.19%</text>
+<text x="32" y="206" font-size="19" font-weight="600" fill="#112d40" text-anchor="start">Correct answer</text>
+<rect x="352" y="187" width="330.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="352" y="187" width="66.47" height="24" fill="#00786c" rx="3"/>
+<text x="787" y="206" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">28/139</text>
+<text x="928" y="206" font-size="23" font-weight="700" fill="#00786c" text-anchor="end">20.14%</text>
+<text x="32" y="260" font-size="19" font-weight="600" fill="#112d40" text-anchor="start">Valid abstention or clarification</text>
+<rect x="352" y="241" width="330.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="352" y="241" width="14.24" height="24" fill="#315fa4" rx="3"/>
+<text x="787" y="260" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">6/139</text>
+<text x="928" y="260" font-size="23" font-weight="700" fill="#315fa4" text-anchor="end">4.32%</text>
+<text x="32" y="314" font-size="19" font-weight="600" fill="#112d40" text-anchor="start">Wrong rows</text>
+<rect x="352" y="295" width="330.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="352" y="295" width="11.87" height="24" fill="#405b6c" rx="3"/>
+<text x="787" y="314" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">5/139</text>
+<text x="928" y="314" font-size="23" font-weight="700" fill="#405b6c" text-anchor="end">3.60%</text>
+<text x="32" y="368" font-size="19" font-weight="600" fill="#112d40" text-anchor="start">Other incorrect decisions</text>
+<rect x="352" y="349" width="330.00" height="24" fill="#dae4e9" rx="3"/>
+<rect x="352" y="349" width="18.99" height="24" fill="#405b6c" rx="3"/>
+<text x="787" y="368" font-size="20" font-weight="400" fill="#405b6c" text-anchor="end">8/139</text>
+<text x="928" y="368" font-size="23" font-weight="700" fill="#405b6c" text-anchor="end">5.76%</text>
+</svg>
