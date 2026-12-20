@@ -98,7 +98,7 @@ def check_masking(tokenizer, prompt: str, completion: str, max_length: int = 204
     reports it. This does.
     """
     enc = mask_labels(tokenizer, prompt, completion, max_length)
-    kept = [i for i, lab in zip(enc["input_ids"], enc["labels"]) if lab != -100]
+    kept = [i for i, lab in zip(enc["input_ids"], enc["labels"], strict=True) if lab != -100]
     decoded = tokenizer.decode(kept, skip_special_tokens=True)
     want = completion.strip()
     got = decoded.strip()

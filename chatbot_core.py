@@ -339,8 +339,24 @@ def _args(call) -> dict:
     return a or {}
 
 
+def _regional_total(question):
+    """Independent reference for simple all-date regional totals in the demo schema."""
+    match = re.fullmatch(
+        r"(?:(?:what (?:are|is)|show(?: me)?|give(?: me)?|calculate) )?(?:the )?"
+        r"(?:total sales|total revenue|turnover) (?:for|in) (?:the )?([\w-]+)(?: region)?"
+        r"(?: (?:across all dates|for all dates|of all time|over all time))?"
+        r"(?:,? rounded to (?:cents|two decimal places))?[?.!;]?",
+        " ".join(question.split()), re.I)
+    if not match:
+        return None
+    with _connect() as con:
+        row = con.execute("SELECT ROUND(SUM(sales),2) FROM sales WHERE region = ? COLLATE NOCASE",
+                          (match.group(1),)).fetchone()
+    return row[0] if row else None
+
+
 def answer(history, client=None, on_event=None, summary: str = "", verify_numbers: bool = True,
-           intent: str = "auto"):
+           intent: str = "auto", independent: bool = False):
     """history: list of {"role": "user"|"assistant", "content": str}, the last one being the question.
     intent: "numbers" (run_sql only), "documents" (search_docs only), "mixed" (both, both required) or "auto".
     on_event(dict) receives progress events. Returns a dict:
@@ -356,6 +372,16 @@ def answer(history, client=None, on_event=None, summary: str = "", verify_number
     question = history[-1]["content"] if history else ""
     has_period = timewindow.detect(question)
     msgs = [{"role": "system", "content": build_system_prompt(question, summary)}]
+    expected = None
+    if independent:
+        if intent == "numbers":
+            expected = _regional_total(question)
+            msgs[0]["content"] += ("\nOnly answer this numerical request. Use only the filters explicitly "
+                                    "requested here. Never import filters from examples or policy rules.")
+        else:
+            if allowed != {"search_docs"}:
+                raise ValueError("A separate policy request requires a document index")
+            msgs[0]["content"] += "\nUse only search_docs for this part. Cite each document by its exact filename."
     msgs += [{"role": m["role"], "content": m["content"]} for m in history]
     queries, sources = [], []
     nudges, corrections, period_guarded, margin_guarded = 0, 0, False, False
@@ -402,6 +428,10 @@ def answer(history, client=None, on_event=None, summary: str = "", verify_number
             # Check the quoted numbers against the SQL results (and the question / document excerpts)
             if verify_numbers and queries:
                 verification = verify.check(text, queries, evidence=[question] + [s.get("text", "") for s in sources])
+                if expected is not None and not any(
+                        abs(v - expected) < 0.005 for v in verify.evidence_values([text])):
+                    verification["ok"] = False
+                    verification["unsupported"].append("missing exact regional total")
                 if not verification["ok"] and corrections < MAX_CORRECTIONS:
                     corrections += 1
                     emit("verify_fail", unsupported=verification["unsupported"])
@@ -435,7 +465,16 @@ def answer(history, client=None, on_event=None, summary: str = "", verify_number
                     if hint:
                         margin_guarded = True        # margin guard: one correction, the query is not run
                         raise ValueError(hint)
+                    if expected is not None and re.search(
+                            r"\b(?:segment|sales_rep|discount|order_date|product_id|product_name|"
+                            r"category|sub_category|sales_channel|payment_method)\b", sql, re.I):
+                        raise ValueError("Use only the requested region and total sales, with no other filters.")
                     df, truncated = run_query(sql)
+                    if expected is not None:
+                        if (len(df) != 1 or truncated or not any(
+                                pd.api.types.is_numeric_dtype(df[c]) and pd.notna(df[c].iloc[0])
+                                and abs(float(df[c].iloc[0]) - expected) < 0.005 for c in df)):
+                            raise ValueError("Check the requested region and compute the full sales total.")
                     queries.append((sql, df))
                     emit("sql_result", rows=len(df))
                     payload = df.to_csv(index=False) or "(no result)"

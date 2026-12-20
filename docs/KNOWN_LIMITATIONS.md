@@ -5,9 +5,7 @@ before deciding what to rely on.
 
 ## Not verified in this release
 
-* **The container image has never been built.** `deploy/docker/Dockerfile` and
-  `compose.yaml` were written but no container runtime was available in the
-  environment this release was prepared in. Build them before relying on them.
+* The Docker and Kubernetes checks cover a local installation. GPU inference ran under Docker. The kind exercise used CPU scheduling. No production availability or cluster GPU performance was measured. [See the evidence](../deploy/STATUS.md).
 * **The Windows setup script has never been executed.** PowerShell could not be
   installed in that environment. The script was reviewed instead, which found
   eight defects including one that would have aborted it on any machine without
@@ -20,7 +18,7 @@ before deciding what to rely on.
 
 ## The evaluation results say less than they appear to
 
-The committed results are 38/38, 14/14 and 4/4 with `qwen2.5:7b`. Those are
+Earlier application results were 38/38, 14/14 and 4/4 with `qwen2.5:7b`. Those are
 small samples and a perfect score on a small sample is weak evidence.
 
 With an exact McNemar paired test, 16 cases can only detect a difference
@@ -43,8 +41,8 @@ broken", not as a measurement of quality.
   shows its query so you can see which question was really answered.
 * **Retrieval covers the three documents in `docs/`.** It is a demonstration of
   the mechanism, not a knowledge base.
-* **No GPU is used.** Ollama will use one if present, but nothing in this
-  project configures or requires it.
+* The dashboard can run on CPU. The adapter serving profile requests an NVIDIA GPU. The evaluated adapters remain private.
+* The SQL checker cannot validate arbitrary intent. Review generated filters and joins. The [held-out adapter results](../results/2026-12-19-final/README.md) quantify the remaining errors.
 
 ## Shared mode is not authentication
 

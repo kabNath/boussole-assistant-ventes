@@ -192,18 +192,18 @@ def main() -> int:
         check("it is served as text, not JSON",
               ctype.startswith("text/plain") and "version=0.0.4" in ctype, ctype)
         import re as _re
-        series = [l for l in text.splitlines() if l and not l.startswith("#")]
+        series = [line for line in text.splitlines() if line and not line.startswith("#")]
         check("every line parses as a Prometheus sample",
-              all(_re.match(r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', l)
-                  for l in series), str([l for l in series if not _re.match(
-                      r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', l)][:2]))
+              all(_re.match(r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', line)
+                  for line in series), str([line for line in series if not _re.match(
+                      r'^[a-z_]+\{[a-z_]+="[a-z]+"\} -?[0-9.e+]+$', line)][:2]))
         check("every series declares HELP and TYPE",
               text.count("# HELP") == text.count("# TYPE") == len(series),
               f"{text.count('# HELP')} help, {text.count('# TYPE')} type, "
               f"{len(series)} series")
         check("counters carry the _total suffix a rate() expects",
-              all("_total" in l.split("{")[0] for l in series
-                  if l.split("{")[0] not in ("boussole_queue_limit", "boussole_up")),
+              all("_total" in line.split("{")[0] for line in series
+                  if line.split("{")[0] not in ("boussole_queue_limit", "boussole_up")),
               str(series))
         check("the JSON form is still available for humans",
               get(base + "/metrics.json")[0] == 200)

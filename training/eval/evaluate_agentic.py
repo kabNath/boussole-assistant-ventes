@@ -256,7 +256,6 @@ def aggregate(rows: list[dict]) -> dict:
         k = sum(1 for r in pool if pred(r))
         return {"k": k, "n": len(pool), "rate": round(k / len(pool), 4)}
 
-    answered = [r for r in rows if r["answered"] == "answer"]
     errored = [r for r in rows if r["hit_an_error"]]
     tool_counts: Counter = Counter()
     for r in rows:

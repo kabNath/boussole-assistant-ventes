@@ -4,29 +4,35 @@ Boussole answers questions about a sales database in plain language, and makes
 every figure in the answer traceable to the query that produced it. This
 document says how, and why each piece is where it is.
 
-## The shape of it
+## Request paths
 
+```mermaid
+flowchart TB
+  subgraph app["Local application · port 8000"]
+    U[Browser] --> F[FastAPI]
+    F --> D[Fixed dashboard queries]
+    F --> P[Session and intent routing]
+    P --> L[Ollama · Qwen2.5 7B]
+    L --> Q[Read-only SQL]
+    L --> R[Chroma and nomic-embed-text]
+    Q --> V[Numeric checks and citations]
+    R --> V
+    V --> S[(Session and trace store)]
+    D --> DB[(Synthetic sales)]
+    Q --> DB
+  end
+  subgraph services["Separate adapter services"]
+    C[API client] --> SQL[SQL · 8080]
+    C --> AG[Agent · 8081]
+    SQL --> T[OTLP collector]
+    AG --> T
+    SQL --> M[Prometheus]
+    AG --> M
+    M --> G[Grafana]
+  end
 ```
-browser  ──►  server.py (FastAPI)  ──►  pipeline.py
-                  │                        │
-                  │                        ├─► chatbot_core.py ─► Ollama (qwen2.5:7b)
-                  │                        │        │
-                  │                        │        └─► sales database (SQLite, read-only)
-                  │                        ├─► rag.py ──► Chroma + nomic-embed-text ─► docs/
-                  │                        ├─► verify.py   every number against the rows
-                  │                        └─► store.py ──► app.db (conversations, traces)
-                  │
-                  ├─► analytics.py ─► the dashboard's figures, no model involved
-                  └─► datasets.py  ─► which databases exist, their schema and quality
-```
 
-Two paths reach the same database and never meet:
-
-* **The assistant path** turns a question into SQL with a language model, runs
-  it, and writes an answer. It is the interesting one and the fallible one.
-* **The analytics path** runs fixed, parameterised queries from an allow-list.
-  No model is involved, so the dashboard is correct by construction and keeps
-  working when Ollama is not running.
+The dashboard runs fixed, parameterised queries without Ollama. The assistant chooses tools and shows its evidence. The two adapter services expose their own HTTP endpoints. MLflow holds training summaries separately. The local collector uses a debug exporter, so the Grafana metrics do not constitute a trace archive.
 
 ## Why the model never touches the schema directly
 
@@ -40,15 +46,11 @@ place a column name can enter a query string, so a dimension chosen in the
 interface can never become an injection. A name outside those maps does not
 resolve and the request is refused.
 
-## Why every answer is verified
+## What verification covers
 
-A language model that writes plausible SQL also writes plausible numbers. So
-after the query runs, `verify.py` extracts every figure from the answer text
-and checks it against the rows that came back. A figure with no support is
-reported as unsupported rather than quietly shown.
+The application checks detected numeric claims against SQL rows, question text and document excerpts. A query can still answer the wrong question. For a fresh, explicit two-part request the router can isolate the numerical clause from the policy clause. For simple regional totals the application compares the number with an independent parameterised query. A dependent request or follow-up stays in the normal conversational path.
 
-This is the part most worth knowing about the product: the model's fluency is
-not treated as evidence.
+The [regression cases](../test_mixed_scope.py) exercise SQLite with controlled tool calls. The [deployment report](../results/2026-12-19-final/README.md) describes the separate live test with Ollama.
 
 ## Why conversations are stored apart
 

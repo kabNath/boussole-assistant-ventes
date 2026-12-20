@@ -31,7 +31,6 @@ comparison across the boundary has to say which definition each side used.
 """
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 

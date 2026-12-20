@@ -171,7 +171,7 @@ def main() -> int:
         optimiser.zero_grad(set_to_none=True)
         loss = torch.zeros((), device=device)
         n_steps = 0
-        for roll, a in zip(rollouts, adv):
+        for roll, a in zip(rollouts, adv, strict=True):
             if a == 0.0 or not roll.records:
                 continue
             with clock.time("2_policy_scoring"):

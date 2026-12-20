@@ -71,10 +71,11 @@ jobs:
           python test_execution_match.py
           python test_answer_behaviour.py
           python test_context_block.py
+          python test_mixed_scope.py
       - name: Isolation gate (shared deployment)
         run: python tools/check_isolation.py
       - name: Privacy check
-        run: python tools/privacy_check.py
+        run: python tools/privacy_check.py --all
 
   install:
     name: Clean-environment install

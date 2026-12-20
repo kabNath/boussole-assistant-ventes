@@ -1,43 +1,21 @@
-# Deployment components: IMPLEMENTED, TESTED, VERIFIED
+# Deployment checks · 19 December 2026
 
-Three words, used strictly, because the difference between them is the whole
-question.
+[Measurements and screenshots](../results/2026-12-19-final/README.md) · [Local setup](docker/LOCAL-INTEGRATION.md) · [Verification procedures](VERIFY.md)
 
-| | meaning |
-|---|---|
-| **IMPLEMENTED** | the file exists and is syntactically valid. It has never been applied to anything. Says nothing about whether it works. |
-| **TESTED** | it has been run somewhere and did what it says. The environment it ran in is named, because a thing that works on CPU in a container has not been shown to work on the GPU machine. |
-| **VERIFIED** | it has been run on the RTX 4090 machine, against the real model, and the result was recorded. |
+| Component | Evidence | Scope |
+|---|---|---|
+| SQL and agent services | Real requests against both adapters, readiness probes and latency measurements | NF4 on one RTX 4090 |
+| Export | Both adapters passed the FP32 merge check before BF16 conversion | Probe comparison only |
+| GGUF | Q8_0, Q5_K_M and Q4_K_M loaded with Ollama | SFT SQL validation accuracy of 69.67%, 63.11% and 73.77%, respectively, on 122 cases |
+| Docker and Compose | App, SQL and agent containers became healthy. The RAG index survived restart. | WSL 2 and Docker Desktop with Ollama on the host |
+| Helm and kind | SQL and agent pods answered, SQL rolled out again and internal service discovery worked | Local CPU deployment with mounted assets |
+| Raw Kubernetes manifests | Static consistency checks | No separate live deployment claimed |
+| MLflow | 33 imported run records, including checkpoints and summaries | Local SQLite backend |
+| Prometheus and Grafana | Both modes scraped, dashboard rendered and an intentional outage triggered BoussoleDown | Controlled local traffic |
+| OpenTelemetry | Collector received trace IDs and expected spans for both API modes | Local OTLP debug export |
+| Model distribution | No model weights published | Local adapters required for fine-tuned inference |
 
-Nothing below is VERIFIED. That is not a formality: no component here has been
-exercised on the GPU machine yet, and the procedures for doing so are in
-`deploy/VERIFY.md`.
-
-## Current status
-
-| Component | Status | Where it got there | What is missing |
-|---|---|---|---|
-| Inference server, SQL mode | **TESTED** | container, CPU, small real model: all endpoints, permission refusal, bounded queue | a real adapter on the 4090 |
-| Inference server, agentic mode | **TESTED** | container, CPU: a real trajectory through BoussoleEnv behind HTTP, budget accounting, tool list | a real adapter; the toy model produces no valid action |
-| Serving benchmark | **TESTED** | container, CPU, against a live server at two concurrencies; now records mode and precision | real latency figures |
-| Adapter/mode guard | **TESTED** | 10 cases, container | — |
-| Manifest/image consistency | **TESTED** | `deploy/test_deploy.py`, 31 static checks, container | — |
-| Model merge and export | **IMPLEMENTED** | base read from the adapter, checked against the lock; merge-equivalence check written | a real adapter on the 4090 |
-| GGUF conversion | **IMPLEMENTED** | — | llama.cpp, which no environment reached so far has |
-| Quantisation comparison | **IMPLEMENTED** | `--quantisation q*` is accepted and recorded; transformers refuses it with the Ollama route | the GGUF files, and the runs |
-| Model card generator | **TESTED** | container: generated from the real `sft-main.json`, both caveats fired | — |
-| Application Dockerfile | **IMPLEMENTED** | — | no container runtime in any environment reached so far |
-| Serving Dockerfile | **IMPLEMENTED** | — | same; CUDA base and pinned torch/transformers/peft are unbuilt |
-| Docker Compose | **IMPLEMENTED** | parses; the serving service sits behind a profile | a runtime |
-| Kubernetes manifests | **IMPLEMENTED** | `kubectl --dry-run=client`, plus the consistency checks above | a cluster. On Kind the pods stay Pending: no GPU |
-| Helm chart | **IMPLEMENTED** | `helm lint` and `helm template` only | a cluster |
-| Kind cluster definition | **IMPLEMENTED** | — | Docker, which Kind runs on |
-| MLflow tracking | **IMPLEMENTED** | — | a server, and a run to log |
-| Prometheus scrape config | **IMPLEMENTED** | the server exposes `/metrics` in Prometheus format, which is TESTED | a Prometheus to scrape it |
-| Grafana dashboard | **IMPLEMENTED** | — | a Grafana, and real data |
-| OpenTelemetry | **IMPLEMENTED** | — | a collector |
-| Hugging Face publication | **IMPLEMENTED** | dry-run path and the adapter-only refusal are written | `hf auth login`, and step 7 run first |
-| CI workflow | **TESTED** | the CPU suite it runs passes locally; the workflow itself has not run on a runner | a push to the repository |
+The GGUF runs used a different inference route from the adapter evaluation. The ordering on validation alone does not establish a quantisation benefit. CI checks the application and CPU paths. Inspect [GitHub Actions](https://github.com/kabNath/boussole-assistant-ventes/actions) for the status of a particular revision.
 
 ### What changed on 17 December
 
@@ -58,12 +36,3 @@ Three defects that `kubectl apply` would have accepted:
 - **The agentic server's `/ready` did not report its mode** while the SQL
   engine's did — the one place it matters, since an agentic adapter served in
   SQL mode is what the field exists to catch.
-
-## Why the distinction is kept this strictly
-
-A configuration file that has never been applied is evidence of having written
-a configuration file. Several of the components above are in the project
-because they belong in it, and listing them as working would be the kind of
-claim this project has spent its time removing from its own results. When one
-of them is run on the 4090 and the output is recorded, its row moves to
-VERIFIED and the recording goes in `results/`.

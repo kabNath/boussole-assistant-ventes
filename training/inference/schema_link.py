@@ -147,7 +147,7 @@ def read_schema(db_path: str | Path, sample_values: int = 12) -> Schema:
                             fks.append((t, c.name, other, match.name))
                         break
 
-    for t, cols in tables.items():
+    for cols in tables.values():
         for c in cols:
             if c.name in key_names:
                 c.role = "key"
@@ -409,8 +409,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
 
     root = Path(a.data)
-    recs = [json.loads(l) for l in (root / f"core_{a.split}.jsonl").read_text(
-        encoding="utf-8").splitlines() if l.strip()]
+    recs = [json.loads(line) for line in (root / f"core_{a.split}.jsonl").read_text(
+        encoding="utf-8").splitlines() if line.strip()]
     schemas = {}
     for db in sorted((root / "_schemas").glob("*.db")):
         if db.stem.endswith("_b"):

@@ -52,6 +52,65 @@ def _intent(question: str) -> str:
     return "auto"
 
 
+def independent_parts(question):
+    """Split explicit, independent requests only. Leave dependent mixed questions together."""
+    chunks = re.split(r"(?<=[?.!;])\s+(?:also\b[ ,]*|separately\b[ ,]*|in addition,?\s+)",
+                      question.strip(), flags=re.I)
+    if len(chunks) != 2 or any(not x or should_refuse(x) for x in chunks):
+        return None
+    types = [_intent(x) for x in chunks]
+    if set(types) != {"documents", "numbers"}:
+        return None
+    if re.search(r"\b(it|that amount|these|those|them|their|above result|same|that region|this customer|that customer|based on|using (?:this|that)|apply (?:this|the|that))\b", chunks[1], re.I):
+        return None
+    return list(zip(types, chunks, strict=True))
+
+
+def scoped_answer(history, client, emit, summary):
+    q = history[-1]["content"]
+    parts = independent_parts(q) if len(history) == 1 and not summary else None
+    if not parts:
+        return cc.answer(history, client=client, on_event=emit, summary=summary, intent=_intent(q))
+
+    failed = {"text": "I could not verify both parts of this request. Please ask them separately.",
+              "queries": [], "sources": [], "verified": False, "unsupported": [], "corrections": 0}
+    if not rag.index_exists():
+        return failed
+    answers = []
+    for intent, clause in parts:
+        part = cc.answer([{"role": "user", "content": clause}], client=client, on_event=emit,
+                         intent=intent, independent=True)
+        if not part["verified"] or not part["text"].strip() or part["unsupported"]:
+            return failed
+        if intent == "numbers":
+            if not part["queries"] or part["sources"]:
+                return failed
+        else:
+            if part["queries"] or not part["sources"]:
+                return failed
+            cited = [s for s in part["sources"] if s["source"].lower() in part["text"].lower()]
+            if not cited:
+                return failed
+            # Keep policy percentages grounded even when the shared verifier ignores small integers.
+            def percentages(text):
+                return {float(x.replace(",", ".")) for x in re.findall(r"(\d+(?:[.,]\d+)?)\s*%", text)}
+            evidence = "\n".join(s["text"] for s in cited)
+            customer = re.search(r"\b(new|returning) customers?\b", clause, re.I)
+            if customer and re.search(r"\b(?:maximum|limit|cap)\b", clause, re.I) and "discount" in clause.lower():
+                relevant = [line for line in evidence.splitlines()
+                            if re.search(r"\b" + customer.group(1) + r" customers?\b", line, re.I)]
+                if not relevant or not percentages(part["text"]):
+                    return failed
+                evidence = "\n".join(relevant)
+            if not percentages(part["text"]) <= percentages(evidence):
+                return failed
+        answers.append(part)
+    return {"text": "\n\n".join(a["text"] for a in answers),
+            "queries": [x for a in answers for x in a["queries"]],
+            "sources": [x for a in answers for x in a["sources"]],
+            "verified": True, "unsupported": [], "corrections": sum(a["corrections"] for a in answers)}
+
+
 def _used_intent(result):
     n_sql, n_docs = len(result["queries"]), len(result["sources"])
     if n_sql and n_docs:
@@ -80,7 +139,7 @@ def cache_key(question: str) -> str:
     # The dataset is part of the key: the same question against two datasets has
     # two different answers, and in shared mode they belong to two visitors.
     db = cc.active_db()
-    parts = [normalize_question(question), cc.MODEL, cc.reference_date()[0], db, str(_mtime(db)),
+    parts = ["scoped-mixed-v1", normalize_question(question), cc.MODEL, cc.reference_date()[0], db, str(_mtime(db)),
              str(_mtime(semantic.SEM_DIR / "metrics.json")), str(_mtime(semantic.SEM_DIR / "examples.json"))]
     docs = Path(rag.DOCS_DIR)
     parts += [f"{f.name}:{_mtime(f)}" for f in sorted(docs.rglob("*")) if f.is_file()] if docs.exists() else []
@@ -165,7 +224,7 @@ def respond(question: str, session_id: str = None, client=None, on_event=None, p
                 # 2. Agent: tools (routed by intent) + number verification
                 history = [{"role": m["role"], "content": m["content"]} for m in recent] + [{"role": "user", "content": standalone}]
                 try:
-                    result = cc.answer(history, client=client, on_event=emit, summary=summary, intent=_intent(standalone))
+                    result = scoped_answer(history, client, emit, summary)
                 except Exception as e:
                     error = f"{type(e).__name__}: {e}"
                     traceback.print_exc()

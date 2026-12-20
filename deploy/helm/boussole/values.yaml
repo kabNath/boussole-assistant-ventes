@@ -47,3 +47,13 @@ models:
 
 monitoring:
   enabled: true
+
+data:
+  existingClaim: boussole-data
+
+localMounts:
+  enabled: false
+  sql: /boussole-host/sql-adapter
+  agentic: /boussole-host/agentic-adapter
+  hub: /boussole-host/hf-hub
+  database: /boussole-host/base.db

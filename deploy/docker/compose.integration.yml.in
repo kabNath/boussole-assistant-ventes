@@ -1,0 +1,85 @@
+services:
+  boussole:
+    image: boussole-rag:${BOUSSOLE_IMAGE_TAG:-local}
+    build:
+      target: boussole_extended
+    entrypoint: ["python","-u","deploy/docker/start_rag.py"]
+    environment:
+      OLLAMA_HOST: ${BOUSSOLE_OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: qwen2.5:7b
+      OLLAMA_EMBED_MODEL: nomic-embed-text
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes: !override
+      - boussole-rag-data:/data
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    restart: "no"
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.128.0
+    volumes:
+      - ../observability/otel-local.yaml:/etc/boussole.yaml:ro
+    command: ["--config=/etc/boussole.yaml"]
+  serving:
+    profiles: ["serving"]
+    command: ["-I","-u","serving/server.py","--mode=sql","--adapter=/models/sft_main/adapter","--quantisation=nf4","--device=cuda","--db=/data/base.db","--host=0.0.0.0","--port=8080"]
+    volumes: !override
+      - ${BOUSSOLE_HF_HUB:?}:/models/hf/hub:ro
+      - ${BOUSSOLE_RUNS:?}/sft_main/adapter:/models/sft_main/adapter:ro
+      - ${BOUSSOLE_DB:?}:/data/base.db:ro
+    ports: !override
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=4)"]
+      start_period: 180s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        reservations:
+          devices: !override
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    image: boussole-serving-otel:${BOUSSOLE_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.serving
+      target: boussole_extended
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+      HF_HUB_OFFLINE: "1"
+    restart: "no"
+  agentic:
+    profiles: ["serving"]
+    command: ["-I","-u","serving/server.py","--mode=agentic","--adapter=/models/agentic_sft_main/adapter","--quantisation=nf4","--device=cuda","--db=/data/base.db","--host=0.0.0.0","--port=8081"]
+    volumes: !override
+      - ${BOUSSOLE_HF_HUB:?}:/models/hf/hub:ro
+      - ${BOUSSOLE_RUNS:?}/agentic_sft_main/adapter:/models/agentic_sft_main/adapter:ro
+      - ${BOUSSOLE_DB:?}:/data/base.db:ro
+    ports: !override
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=4)"]
+      start_period: 180s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        reservations:
+          devices: !override
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    image: boussole-serving-otel:${BOUSSOLE_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.serving
+      target: boussole_extended
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+      HF_HUB_OFFLINE: "1"
+    restart: "no"
+volumes:
+  boussole-rag-data:

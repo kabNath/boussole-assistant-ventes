@@ -413,7 +413,7 @@ def measure(records: list[dict], schema_dir: Path, seed: int = 20261216,
                     d["same_result"] += 1
                 else:
                     d["silently_wrong"] += 1
-    for kind, d in out.items():
+    for d in out.values():
         n = max(1, d["injected"])
         d["executes_again_rate"] = round(d["executes_again"] / n, 3)
         d["same_result_rate"] = round(d["same_result"] / n, 3)
@@ -432,8 +432,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
 
     root = Path(a.data)
-    recs = [json.loads(l) for l in (root / f"core_{a.split}.jsonl").read_text(
-        encoding="utf-8").splitlines() if l.strip()]
+    recs = [json.loads(line) for line in (root / f"core_{a.split}.jsonl").read_text(
+        encoding="utf-8").splitlines() if line.strip()]
     if a.limit:
         recs = recs[:a.limit]
     res = measure(recs, root / "_schemas")

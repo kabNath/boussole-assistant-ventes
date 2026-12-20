@@ -10,8 +10,7 @@
 #   docker build -f deploy/docker/Dockerfile -t boussole:0.1.0 .
 #   docker run --rm -p 8000:8000 boussole:0.1.0
 #
-# This image has not been built in the environment the release was prepared in
-# (no container runtime was available there). Build it before relying on it.
+# See deploy/STATUS.md for local build and runtime checks.
 
 FROM python:3.12-slim AS build
 
@@ -69,3 +68,10 @@ sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=4).st
 
 ENTRYPOINT ["python", "cli.py", "serve", "--host", "0.0.0.0", "--no-browser"]
 CMD ["--port", "8000"]
+
+# Optional Boussole integration stage
+FROM runtime AS boussole_extended
+USER root
+RUN /opt/venv/bin/python -m pip install --no-cache-dir "chromadb>=0.5,<2.0" && /opt/venv/bin/python -m pip check
+USER boussole
+FROM runtime AS boussole_default

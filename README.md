@@ -1,33 +1,91 @@
-# Boussole — local-first AI business intelligence copilot
+# Boussole · Ask questions about sales data
 
-Ask a sales database questions in plain language, and see the query behind every figure.
-Ollama, SQLite, RAG and FastAPI, with the parts that make it a product rather than a demo:
-conversation memory and a conversation list, a semantic layer, numerical verification of every
-answer, traces, a business dashboard, a data explorer and an evaluation set.
+Boussole is a local business intelligence assistant. Ask about sales, inspect the SQL and rows behind the answer, then check policy claims against the source documents. The demo contains 3,651 synthetic transactions.
 
-Everything runs on your own machine. Nothing it reads leaves it.
+[Run the demo](#installation) · [Architecture](docs/ARCHITECTURE.md) · [Final evaluation](results/2026-12-19-final/README.md) · [Deployment evidence](deploy/STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
-**Start here:** [docs/QUICKSTART.md](docs/QUICKSTART.md) ·
-[architecture](docs/ARCHITECTURE.md) · [HTTP API](docs/API.md) ·
-[what this release does not do](docs/KNOWN_LIMITATIONS.md) ·
-[release notes](docs/RELEASE_NOTES_v0.1.0.md) ·
-[data and privacy](docs/DATA_AND_PRIVACY.md) ·
-[evaluation protocol](docs/EVAL_PROTOCOL.md) ·
-[Windows](docs/RUNNING_ON_WINDOWS.md)
+## Try a question with two sources
 
+> What are the total sales for North across all dates, rounded to cents? Also give the maximum discount for a new customer without approval according to the discount policy. Cite the source filename.
+
+| Part | Reference result | How to check |
+|---|---|---|
+| Total sales in North | **4,683,661.89** | Sum every North transaction, across all customer segments and dates. |
+| New customer discount without approval | **10%** | [Discount policy](docs/discount_policy.md#maximum-discounts-by-customer-type) |
+
+An earlier response reported 1,336,220.17. It matched the generated query, but the model had filtered sales by customer segment and salesperson. The application now separates explicit independent requests in a fresh conversation and checks simple regional totals against a separate SQLite query. More complex questions can still produce plausible answers to the wrong question.
+
+## How it runs
+
+```mermaid
+flowchart LR
+  UI[Sales dashboard] --> API[FastAPI]
+  API --> AG[Ollama assistant]
+  AG --> SQL[(Read-only SQLite)]
+  AG --> RAG[Hybrid document search]
+  SQL --> V[Evidence checks]
+  RAG --> V
+  V --> A[Answer, rows and citations]
 ```
-question → session (memory) → rewrite into a standalone question → Ollama agent
-         → run_sql (read-only) / search_docs (RAG) → number verification
-         → answer + trace → user feedback (thumbs up/down) → test set and validated examples
+
+The dashboard uses Ollama with Qwen2.5 7B. A separate pair of inference services exposes fine-tuned Qwen2.5 1.5B adapters for SQL and multi-step tool use. The dashboard works without those private adapters.
+
+## What the trained models achieved
+
+The final evaluation used 139 held-out cases. The SQL model completed **44/139 tasks (31.65%)**. It returned the expected rows for **44/120 SQL questions (36.67%)**. The agent exhausted its budget on **92/139 episodes**. Of 33 final SQL answers that could be scored, 28 were correct. That last fraction describes a subset.
+
+The main limitations were unfamiliar schemas and incomplete agent episodes. These scores concern the adapters. The dashboard has its own functional checks. [Read the full breakdown and see monitoring screenshots](results/2026-12-19-final/README.md).
+
+## Explore the project
+
+[Quickstart](docs/QUICKSTART.md) · [HTTP API](docs/API.md) · [Windows](docs/RUNNING_ON_WINDOWS.md) · [Data and privacy](docs/DATA_AND_PRIVACY.md) · [Application evaluation](docs/EVAL_PROTOCOL.md) · [Local Compose integration](deploy/docker/LOCAL-INTEGRATION.md)
+
+## Installation
+
+Run these commands in the repository root with Python 3.10 or newer. For the dashboard and the synthetic database, start here.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+boussole demo
+boussole serve
 ```
 
-## What is measured, and what is not
+Open [the local dashboard](http://127.0.0.1:8000). To try the two-source question, stop the server with Ctrl+C. Start [Ollama](https://ollama.com/download), then run the following in the same environment.
 
-This repository holds a working application and a complete training and
-evaluation pipeline. Those are two different claims, and the training has not
-been run yet. Nothing below is an estimate: each figure names the thing it was
-measured on and the machine it was measured on, and anything not yet measured
-is listed as not measured rather than projected.
+```bash
+python -m pip install ".[rag]"
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+python ingest_docs.py
+boussole serve
+```
+
+Rebuild the index after editing the documents. The [Windows guide](docs/RUNNING_ON_WINDOWS.md) covers the PowerShell setup.
+
+Your own data instead of the synthetic set:
+
+```bash
+python load_data.py path/to/sales.csv --db my_sales.db
+SALES_DB=my_sales.db boussole serve
+```
+
+### The command line
+
+| Command | Does |
+|---|---|
+| `boussole serve` | start the application (`--port`, `--mode`, `--database`) |
+| `boussole demo` | build the synthetic dataset, CSV and database |
+| `boussole check` | report what this environment can and cannot do |
+| `boussole isolation` | the shared-deployment isolation gate |
+| `boussole evals --cases ...` | run an evaluation set |
+| `boussole version` | version and resolved configuration |
+
+## Development history
+
+<details>
+<summary>Validation results and earlier CPU checks</summary>
 
 ### Measured on a GPU, 16–17 December 2026
 
@@ -37,9 +95,7 @@ does not establish, in
 [results/2026-12-16-teacher](results/2026-12-16-teacher/README.md) and
 [results/2026-12-16-rtx4090](results/2026-12-16-rtx4090/README.md).
 
-All figures below are NF4 on the 122 **validation** questions. The test split
-has not been touched; the final independent evaluation is step 7 of
-[deploy/RUNBOOK-GPU.md](deploy/RUNBOOK-GPU.md).
+The next table covers the 122 validation questions used during development. See the [final report](results/2026-12-19-final/README.md) for the separately held-out 139 cases.
 
 | Model | SQL accuracy | 95% CI |
 |---|---:|---|
@@ -53,9 +109,7 @@ has not been touched; the final independent evaluation is step 7 of
 Agentic policies, mean return: SFT −1.27, agentic RL V1 −1.23, **agentic SFT
 +2.74**, agentic SFT + RL V2 +2.80, oracle through the tools +5.30.
 
-**Selected, provisionally: SFT main for SQL, Agentic SFT main for the agentic
-mode.** Provisional because both were selected on validation. If the test-split
-evaluation disagrees, the test figure stands.
+The final run used SFT main for SQL and Agentic SFT main for tool use.
 
 **The 7B teacher does not beat the 1.5B student.** QLoRA took it from 21.31%
 to 88.52%, so the task was learnable for it — and it is still 1.64 points
@@ -146,52 +200,7 @@ The last row is the one most easily misread. It tests that the training code
 does what training code must do. **It is not a result about any model this
 project will ship.**
 
-### Built and exercised on CPU, not verified on a GPU
-
-Deployment components carry explicit statuses — IMPLEMENTED, TESTED,
-VERIFIED — in [deploy/STATUS.md](deploy/STATUS.md). **Nothing is VERIFIED.**
-The procedures for getting there are in [deploy/VERIFY.md](deploy/VERIFY.md).
-
-Distillation is implemented in both modes, with the teacher quality gate, the
-logit-support alignment and the token-identity checks, and has **not been
-run**: the gate refuses the only teacher available. A limited experimental run
-with the gate overridden is planned to demonstrate both methods, and anything
-it produces will say on its face that the override was used.
-
-The 17-step pipeline in `gpu/`, the serving and quantisation paths, and both
-distillation modes. Every script runs its own preflight and refuses rather
-than guessing.
-
-### Not measured
-
-No distilled student exists. No quantisation comparison has been run. No
-container has been built, no cluster has applied the manifests, no Prometheus
-has scraped the server and no Grafana has rendered the dashboard — those are
-IMPLEMENTED, and `deploy/STATUS.md` says so row by row. The server has been
-exercised on CPU with a small model, which measured its endpoints, its queue
-and its refusals, but not its real latency.
-
-GGUF and vLLM are not wired at all: both need the merged weights and a
-different server, and neither has been built.
-
-No weights are published. The adapters stay on the GPU machine; Hugging Face
-publication has not been done.
-
-## Licence
-
-**No licence is set yet.** Under copyright law that means all rights are
-reserved: the source is readable here, but nobody may reuse, modify or
-redistribute it until a licence file is added. If you intend others to build
-on this, add one (MIT and Apache-2.0 are the usual choices for a project of
-this kind, and Apache-2.0 additionally grants patent rights).
-
-Third-party components keep their own terms: `sql.js` under
-`deploy/demo/vendor/LICENSE.sql.js`, and the model weights the training
-scripts download under whatever licence their publisher states --
-Qwen2.5-1.5B-Instruct is Apache-2.0, recorded in `training/configs/_model.yaml`.
-
-This repository redistributes no dataset it does not own. See
-[data and privacy](docs/DATA_AND_PRIVACY.md).
+</details>
 
 ## Files
 
@@ -203,7 +212,7 @@ This repository redistributes no dataset it does not own. See
 | `timewindow.py` | Deterministic time resolver ("last month", "two days ago", "December 2023"…) → SQL predicates injected into the prompt, no LLM |
 | `memory.py` | Memory: rewriting of follow-ups ("and yesterday?"), recursive summary of long conversations |
 | `semantic.py` + `semantic/` | Metric glossary (one definition of revenue, margin…) and validated query examples retrieved by similarity |
-| `verify.py` | Every number quoted must exist in a SQL result or in the question / retrieved document excerpts (no LLM judge) |
+| `verify.py` | Checks detected numeric claims against SQL rows, the question and retrieved evidence |
 | `store.py` | Application database `app.db`: sessions (with titles), messages (with metadata), traces, feedback |
 | `rag.py`, `ingest_docs.py`, `docs/` | RAG: **ChromaDB** vector index (`chroma_db/`), `nomic-embed-text` embeddings via Ollama, hybrid search (0.7 cosine + 0.3 lexical overlap) |
 | `docs/discount_policy.md`, `docs/sales_guide.md`, `docs/category_sheets.md` | The three knowledge documents |
@@ -213,49 +222,6 @@ This repository redistributes no dataset it does not own. See
 | `test_timewindow.py`, `test_intent.py`, `test_execution_match.py`, `test_verify.py`, `test_margin_guard.py` | Unit tests (no Ollama): time predicates (also executed on `sales.db`), keyword intent routing + refusals, every rule of the SQL result comparison |
 | `check_conversations.py` | Self-test of the conversation storage and API (no Ollama needed) |
 | `app.py` | Legacy Streamlit interface (optional) |
-
-## Installation
-
-```bash
-python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install .                                  # add ".[rag]" for document questions
-boussole demo                                  # synthetic dataset: CSV and database
-boussole serve                                 # http://127.0.0.1:8000
-```
-
-On Windows, one script does the whole thing — prerequisites, virtual environment,
-dependencies, dataset, tests, Ollama, the application, and waiting until it answers:
-
-```powershell
-.\deploy\windows\Start-Boussole.ps1
-```
-
-The dashboard and the data explorer work with no model at all. Questions need
-[Ollama](https://ollama.com/download) and two models, which nothing here downloads for you:
-
-```bash
-ollama pull qwen2.5:7b           # writes the queries and the answers (default)
-ollama pull nomic-embed-text     # embeddings for retrieval over docs/
-python ingest_docs.py            # builds the index; rerun after editing docs/
-```
-
-Your own data instead of the synthetic set:
-
-```bash
-python load_data.py path/to/sales.csv --db my_sales.db
-SALES_DB=my_sales.db boussole serve
-```
-
-### The command line
-
-| Command | Does |
-|---|---|
-| `boussole serve` | start the application (`--port`, `--mode`, `--database`) |
-| `boussole demo` | build the synthetic dataset, CSV and database |
-| `boussole check` | report what this environment can and cannot do |
-| `boussole isolation` | the shared-deployment isolation gate |
-| `boussole evals --cases ...` | run an evaluation set |
-| `boussole version` | version and resolved configuration |
 
 ## The dataset
 
@@ -451,3 +417,7 @@ Measured response times (qwen2.5:7b, CPU, password on, through the HTTP API; "ca
 | sql-18 | 48.4 s | 25.8 s | 2.59 s |
 | doc-01 | 53.7 s | 35.7 s | 2.57 s |
 | sql-24 | 48.1 s | 27.0 s | 2.60 s |
+
+## Licence
+
+Package metadata declares MIT. See [data and privacy](docs/DATA_AND_PRIVACY.md) for dataset provenance. Bundled third-party assets and separately downloaded model weights retain their own licences.

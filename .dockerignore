@@ -9,3 +9,15 @@ __pycache__/
 docs/screenshots/
 evals/report*.json
 *.tar
+
+runs
+results
+training/datasets
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.bin
+.env*
+*.pem
+*.key

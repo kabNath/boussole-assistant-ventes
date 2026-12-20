@@ -41,7 +41,7 @@ def load_config(path: Path) -> dict:
             return yaml.safe_load(text)
         except ImportError:
             raise SystemExit("train_sft: pyyaml is needed for YAML configs; "
-                             "pip install pyyaml, or use a .json config")
+                             "pip install pyyaml, or use a .json config") from None
     return json.loads(text)
 
 
@@ -170,7 +170,7 @@ def main() -> int:
                                   Trainer, TrainingArguments)
     except ImportError as e:
         raise SystemExit(f"train_sft: the training stack is not installed ({e}). "
-                         "Run gpu/bootstrap.sh on the server.")
+                         "Run gpu/bootstrap.sh on the server.") from e
 
     model_id = cfg["model"]["id"]
     revision = cfg["model"].get("revision")

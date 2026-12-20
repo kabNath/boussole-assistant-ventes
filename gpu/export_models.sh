@@ -55,8 +55,8 @@ print(f"  adapter rank {rank}, trained on {model_id}")
 print(f"  base {model_id} @ {rev[:12]} (pinned)")
 
 model = AutoModelForCausalLM.from_pretrained(model_id, revision=rev,
-                                             dtype=torch.bfloat16, device_map="cpu")
-peft_model = PeftModel.from_pretrained(model, adapter)
+                                             dtype=torch.float32, device_map="cpu")
+peft_model = PeftModel.from_pretrained(model, adapter).eval()
 
 # The merge must not change what the model computes. `merge_and_unload` folds
 # BA into W; a mismatch means the export does not serve the adapter that was
@@ -66,18 +66,31 @@ tok = AutoTokenizer.from_pretrained(model_id, revision=rev)
 probe = tok("SELECT region, SUM(sales) FROM sales GROUP BY region", return_tensors="pt")
 with torch.no_grad():
     before = peft_model(**probe).logits.float()
-merged = peft_model.merge_and_unload()
+merged = peft_model.merge_and_unload().eval()
 with torch.no_grad():
     after = merged(**probe).logits.float()
 delta = (before - after).abs().max().item()
 scale = before.abs().max().item()
 print(f"  merge check: largest logit change {delta:.3e} on a scale of {scale:.3e}")
-# bfloat16 carries ~3 decimal digits, so a relative 1e-2 is arithmetic. A
-# wrong merge moves logits by whole units.
-if delta > max(0.05, scale * 1e-2):
-    raise SystemExit(
-        f"  the merge changed the output by {delta:.3e}, more than bfloat16 rounding "
-        f"accounts for. Refusing to export weights that do not match the measured adapter.")
+# Verify the merge in FP32 before reducing precision.
+if not torch.isfinite(before).all() or not torch.isfinite(after).all():
+    raise SystemExit("Non-finite logits during FP32 merge")
+
+if delta > max(1e-3, scale * 1e-4):
+    raise SystemExit(f"FP32 merge verification failed: {delta:.6e}")
+
+print("  FP32 merge verification: PASS")
+
+merged = merged.to(dtype=torch.bfloat16)
+
+with torch.no_grad():
+    bf16_logits = merged(**probe).logits.float()
+
+if not torch.isfinite(bf16_logits).all():
+    raise SystemExit("Non-finite logits after BF16 conversion")
+
+cast_delta = (after - bf16_logits).abs().max().item()
+print(f"  BF16 conversion logit delta: {cast_delta:.6e}")
 
 merged.save_pretrained(out, safe_serialization=True)
 tok.save_pretrained(out)
@@ -88,6 +101,9 @@ tok.save_pretrained(out)
     "base_model": model_id,
     "base_revision": rev,
     "merge_max_logit_delta": delta,
+    "merge_check_dtype": "float32",
+    "export_dtype": "bfloat16",
+    "bf16_conversion_max_logit_delta": cast_delta,
     "note": ("Merged from the adapter named above. The base was read from the "
              "adapter's own adapter_config.json and checked against "
              "gpu/models.lock.json; it is not inferred from the lock's key order."),

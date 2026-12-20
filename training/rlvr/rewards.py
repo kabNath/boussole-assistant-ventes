@@ -24,7 +24,6 @@ from __future__ import annotations
 import json
 import math
 import re
-import signal
 import sqlite3
 import time
 from dataclasses import dataclass, field, asdict
@@ -252,10 +251,10 @@ def result_matches(got, gold, atol: float = ATOL) -> bool:
         return False
     a = sorted(got, key=_sort_key)
     b = sorted(gold, key=_sort_key)
-    for ra, rb in zip(a, b):
+    for ra, rb in zip(a, b, strict=True):
         if len(ra) != len(rb):
             return False
-        for x, y in zip(ra, rb):
+        for x, y in zip(ra, rb, strict=True):
             if isinstance(x, bool) or isinstance(y, bool):
                 if bool(x) != bool(y):
                     return False

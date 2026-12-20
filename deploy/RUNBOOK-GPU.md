@@ -1,16 +1,8 @@
 # Industrialisation runbook — RTX 4090
 
-Eight steps, in order, from the adapters that exist to a published, measured
-system. Every command is meant to be pasted as written.
+This historical procedure covers the path from local adapters to optional distribution. The [final evaluation](../results/2026-12-19-final/README.md) is complete. Skip step 7 for the evaluated adapters. The test split is now consumed. Step 8 was outside the portfolio release and the model weights remain private.
 
-**Nothing in this file has been run.** It was written in an environment with no
-GPU, no container runtime, no cluster and no Hugging Face access. Each step
-says what it produces and how you will know it worked. `deploy/STATUS.md`
-records what is IMPLEMENTED, TESTED and VERIFIED; nothing is VERIFIED.
-
-**No step here retrains anything.** Steps 2 and 7 run inference, which is not
-training. If any command below appears to start a training run, stop — it is a
-mistake in this file.
+For the tested deployment scope see [status](STATUS.md). Use the [Compose guide](docker/LOCAL-INTEGRATION.md) for the local RAG and tracing configuration.
 
 ## Before you start
 

@@ -24,7 +24,6 @@ import json
 import sqlite3
 import sys
 import tempfile
-from dataclasses import asdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -198,7 +197,7 @@ def main() -> int:
     moved = [n for n, p in named if not torch.equal(p.detach(), before[n])]
     check("trainable weights moved", len(moved) > 0, f"{len(moved)}/{len(named)}")
     check("frozen weights did not",
-          all(torch.equal(p.detach(), b) for p, b in zip(frozen[:4], frozen_before)))
+          all(torch.equal(p.detach(), b) for p, b in zip(frozen[:4], frozen_before, strict=True)))
 
     print("\nCheckpoint and resume")
     ckpt = tmp / "ckpt"
@@ -255,16 +254,16 @@ def main() -> int:
     (-(-1.0 * POL.score_records(model, roll.records, device="cpu")).sum()).backward()
     g_neg = [p.grad.clone() for _n, p in TA.trainable_named(model) if p.grad is not None]
     check("reversing the advantage reverses the gradient",
-          bool(g_pos) and all(torch.allclose(a, -b, atol=1e-4) for a, b in zip(g_pos, g_neg)))
+          bool(g_pos) and all(torch.allclose(a, -b, atol=1e-4) for a, b in zip(g_pos, g_neg, strict=True)))
 
     print("\nThe agentic SFT demonstrations")
     sft_dir = ROOT / "training" / "datasets" / "agentic_sft"
     if (sft_dir / "train.jsonl").is_file():
         import json as _json
-        rows = [_json.loads(l) for l in (sft_dir / "train.jsonl").read_text(
-            encoding="utf-8").splitlines() if l.strip()]
-        val = [_json.loads(l) for l in (sft_dir / "val.jsonl").read_text(
-            encoding="utf-8").splitlines() if l.strip()]
+        rows = [_json.loads(line) for line in (sft_dir / "train.jsonl").read_text(
+            encoding="utf-8").splitlines() if line.strip()]
+        val = [_json.loads(line) for line in (sft_dir / "val.jsonl").read_text(
+            encoding="utf-8").splitlines() if line.strip()]
         summary = _json.loads((sft_dir / "summary.json").read_text(encoding="utf-8"))
         check("demonstrations were built", len(rows) > 0, f"{len(rows)} examples")
         check("every one was verified by replaying it through the environment",

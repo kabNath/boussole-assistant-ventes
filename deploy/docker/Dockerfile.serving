@@ -21,13 +21,12 @@
 #     serving/server.py --mode=sql --adapter=/models/sft_main/adapter \
 #     --db=/data/base.db --host=0.0.0.0 --port=8080
 #
-# NOT BUILT. No container runtime was available where this was written, so it
-# is IMPLEMENTED and not TESTED. deploy/VERIFY.md says how to move it.
+# See deploy/STATUS.md for local GPU serving checks.
 
 # CUDA 12.4 runtime: the wheels below are built against it. A slim Python base
 # has no CUDA at all, so the previous image would have run on the CPU while
 # holding a GPU reservation.
-FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04 AS boussole_base
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -79,3 +78,10 @@ sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=4).s
 
 ENTRYPOINT ["python"]
 CMD ["serving/server.py", "--mode=sql", "--host=0.0.0.0", "--port=8080"]
+
+# Optional Boussole integration stage
+FROM boussole_base AS boussole_extended
+USER root
+RUN /opt/venv/bin/python -m pip install --no-cache-dir "opentelemetry-sdk==1.46.2" "opentelemetry-exporter-otlp-proto-grpc==1.46.2" && /opt/venv/bin/python -m pip check
+USER boussole
+FROM boussole_base AS boussole_default

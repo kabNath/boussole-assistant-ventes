@@ -190,7 +190,7 @@ def f_filtered(d, rng, n):
         mk = rng.choice(list(MEASURES))
         expr, label, _ = MEASURES[mk]
         s, e, said = _period(rng)
-        filters, words = [], []
+        filters = []
         for dk, val in rng.sample([("region", None), ("channel", None), ("segment", None),
                                    ("category", None), ("payment", None)], rng.randint(1, 2)):
             filters.append((dk, val))

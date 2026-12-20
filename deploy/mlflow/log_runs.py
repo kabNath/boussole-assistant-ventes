@@ -75,7 +75,7 @@ def main() -> int:
         import mlflow
     except ImportError:
         raise SystemExit("mlflow is not installed here. pip install mlflow, or run with "
-                         "--dry-run to see what would be logged.")
+                         "--dry-run to see what would be logged.") from None
 
     mlflow.set_tracking_uri(args.tracking_uri)
     mlflow.set_experiment(args.experiment)

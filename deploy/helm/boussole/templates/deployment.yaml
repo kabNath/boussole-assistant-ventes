@@ -39,7 +39,11 @@ spec:
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           args:
+            - -I
+            - -u
             - serving/server.py
+            - --device={{ if gt (int $.Values.gpu.count) 0 }}cuda{{ else }}cpu{{ end }}
+            - --quantisation={{ if gt (int $.Values.gpu.count) 0 }}nf4{{ else }}bf16{{ end }}
             - --mode={{ $mode }}
             - --adapter={{ $spec.adapter }}
             - --db={{ $.Values.config.database }}
@@ -52,6 +56,11 @@ spec:
             {{- end }}
             - --host=0.0.0.0
             - --port=8080
+          env:
+            - {name: HF_HOME, value: /models/hf}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: XDG_CACHE_HOME, value: /tmp/cache}
+            - {name: OMP_NUM_THREADS, value: "4"}
           ports:
             - {containerPort: 8080, name: http}
           resources:
@@ -82,13 +91,39 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           volumeMounts:
+            {{- if $.Values.localMounts.enabled }}
+            - {name: adapter, mountPath: {{ $spec.adapter | quote }}, readOnly: true}
+            - {name: hf, mountPath: /models/hf/hub, readOnly: true}
+            - {name: database, mountPath: /data/base.db, readOnly: true}
+            {{- else }}
             - {name: models, mountPath: /models, readOnly: true}
+            - {name: database, mountPath: /data, readOnly: true}
+            {{- end }}
             - {name: tmp, mountPath: /tmp}
       volumes:
+        {{- if $.Values.localMounts.enabled }}
+        - name: adapter
+          hostPath:
+            path: {{ index $.Values.localMounts $mode | quote }}
+            type: Directory
+        - name: hf
+          hostPath:
+            path: {{ $.Values.localMounts.hub | quote }}
+            type: Directory
+        - name: database
+          hostPath:
+            path: {{ $.Values.localMounts.database | quote }}
+            type: File
+        {{- else }}
         - name: models
           persistentVolumeClaim:
             claimName: {{ $.Values.models.existingClaim }}
             readOnly: true
+        - name: database
+          persistentVolumeClaim:
+            claimName: {{ $.Values.data.existingClaim }}
+            readOnly: true
+        {{- end }}
         - name: tmp
           emptyDir: {}
 {{- end }}

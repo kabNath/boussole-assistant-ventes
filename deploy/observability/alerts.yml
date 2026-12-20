@@ -8,7 +8,7 @@ groups:
   - name: boussole
     rules:
       - alert: BoussoleDown
-        expr: boussole_up == 0
+        expr: (up{job=~"boussole.*"} == 0) or (boussole_up == 0)
         for: 2m
         labels: {severity: critical}
         annotations:

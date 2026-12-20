@@ -123,7 +123,7 @@ class AgenticEngine:
                 waited = time.perf_counter() - queued_at
                 self.stats["requests"] += 1
                 item = {"question": question, "schema": self.schema, "kind": "sql",
-                        "db": self.db_path, "family": "served"}
+                        "db": self.db_path, "family": "served", "serving": True}
                 db_b = Path(self.db_path).with_name(
                     Path(self.db_path).stem + "_b.db")
                 if db_b.is_file():
@@ -162,7 +162,7 @@ class AgenticEngine:
                     if rows is not None:
                         break
             out = {"mode": self.MODE, "question": question, "schema": self.schema,
-                   "outcome": traj.outcome, "return": round(traj.total_reward, 3),
+                   "outcome": traj.outcome, "return": None,
                    "steps_taken": len(traj.steps),
                    "tools_used": sorted({st.action for st in traj.steps}),
                    "trajectory": steps,
@@ -188,8 +188,8 @@ class AgenticEngine:
                    "generated_tokens": tokens,
                    "tokens_per_second": round(tokens / took, 1) if took else None}
             if rows is not None and final and final.action == "answer":
-                fid = RW.reward_numeric_fidelity(final.arguments.get("text") or "", rows)
-                out["verified"] = fid.components.get("numeric_fidelity") == 1.0
+                fidelity = final.observation.get("numeric_fidelity")
+                out["verified"] = None if fidelity is None else fidelity == 1.0
             else:
                 out["verified"] = None
             return out
@@ -595,6 +595,10 @@ def main() -> int:
     args = ap.parse_args()
 
     Handler.engine = build_engine(args)
+    if os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT"):
+        sys.path.insert(0, str(ROOT / "serving"))
+        import boussole_otel
+        boussole_otel.enable(sys.modules[__name__], args.mode)
     ok, detail = Handler.engine.ready()
     print(f"ready: {ok} {detail}")
     srv = ThreadingHTTPServer((args.host, args.port), Handler)

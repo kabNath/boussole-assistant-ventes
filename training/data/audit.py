@@ -183,7 +183,9 @@ def main() -> int:
         print("  no second instance recorded: every query was checked on one database only,")
         print("  so a query that is right by coincidence cannot be detected in this build")
     else:
-        differs = lambda r: r["result"]["fingerprint"] != r["result_b"]["fingerprint"]
+        def differs(r):
+            return r["result"]["fingerprint"] != r["result_b"]["fingerprint"]
+
         differing = [r for r in with_b if differs(r)]
         same = len(with_b) - len(differing)
         share = len(differing) / len(with_b)

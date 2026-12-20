@@ -1,18 +1,9 @@
-# STATUS: TESTED for what it runs, IMPLEMENTED as a workflow.
-#
-# The suite below passes locally, every time, and is the gate this project
-# actually relies on. The workflow file itself has not run on a GitHub runner,
-# because nothing has been pushed since it was written -- so it is listed as
-# IMPLEMENTED in deploy/STATUS.md and moves to TESTED on the first green run.
-#
-# It deliberately does NOT try to train anything, download weights or reach
-# Hugging Face. Those need a GPU and network the runner does not have, and a
-# CI job that skips half its steps on a runner teaches people to ignore it.
+# CPU-only smoke tests run before publication and on the default branch.
 name: CPU suite
 
 on:
   push:
-    branches: [master]
+    branches: [master, "fix/boussole-portfolio-*"]
   pull_request:
   workflow_dispatch:
 

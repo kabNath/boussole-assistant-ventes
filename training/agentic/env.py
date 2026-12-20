@@ -16,7 +16,6 @@ through by phrasing it better.
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 import sys
 import time
@@ -349,12 +348,18 @@ class BoussoleEnv:
                 "" if fidelity == 1.0 else f"{len(unmatched)} figure(s) not in the rows")
 
     def _a_clarify(self, question: str = "", **_):
+        if self.item.get("serving", False):
+            self.traj.outcome = "clarified"
+            return {"asked": question}, 0.0, True, "reference-free serving"
         right = self.item["kind"] == "clarify"
         self.traj.outcome = "clarified" if right else "clarified_wrongly"
         return ({"asked": question}, 2.0 if right else -1.0, True,
                 "" if right else "asked for a clarification it did not need")
 
     def _a_abstain(self, reason: str = "", **_):
+        if self.item.get("serving", False):
+            self.traj.outcome = "abstained"
+            return {"reason": reason}, 0.0, True, "reference-free serving"
         right = self.item["kind"] in ("abstain", "refuse")
         self.traj.outcome = "abstained" if right else "abstained_wrongly"
         return ({"reason": reason}, 2.0 if right else -1.5, True,
@@ -367,6 +372,14 @@ class BoussoleEnv:
         if self.last_sql is None:
             self.traj.outcome = "answered_without_querying"
             return ({"text": text}, -1.0, True, "answered without running a query")
+
+        if self.item.get("serving", False):
+            fidelity = RW.reward_numeric_fidelity(
+                text, self.last_rows).components["numeric_fidelity"]
+            self.traj.outcome = "answered"
+            return ({"text": text, "result_match": None,
+                     "numeric_fidelity": fidelity},
+                    0.0, True, "reference-free serving")
 
         gold_rows = self.item.get("gold_rows")
         if gold_rows is None:

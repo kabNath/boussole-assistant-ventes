@@ -64,7 +64,7 @@ def check_file(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8", errors="replace")
     rel = path.relative_to(ROOT) if ROOT in path.parents or path.parent == ROOT else path
 
-    for n, m in enumerate(FENCE.finditer(text), 1):
+    for m in FENCE.finditer(text):
         lang = (m.group(1) or "").lower()
         block = m.group(2)
         line0 = text[: m.start()].count("\n") + 1
@@ -72,7 +72,6 @@ def check_file(path: Path) -> list[str]:
         # --- a variable set in one shell and read in another
         has_export = re.search(r"^\s*export\s+(\w+)=", block, re.M)
         has_psenv = re.search(r"\$env:(\w+)", block)
-        has_bashvar = re.search(r"(?<!\$)\$\{?([A-Z_][A-Z0-9_]*)\}?", block)
         if has_export and has_psenv:
             problems.append(
                 f"{rel}:{line0}: a block sets {has_export.group(1)} with `export` (bash) and "

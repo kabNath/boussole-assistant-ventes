@@ -46,7 +46,7 @@ def main() -> int:
     # b - c grows with it. Stated this way round because the docstring had it
     # backwards until it was checked against the numbers.
     vals = [E.smallest_detectable(139, r) for r in (0.10, 0.25, 0.40, 0.60)]
-    check("more disagreement needs a wider gap", all(a < b for a, b in zip(vals, vals[1:])),
+    check("more disagreement needs a wider gap", all(a < b for a, b in zip(vals, vals[1:], strict=False)),
           str([round(v, 1) for v in vals]))
     check("it grows roughly as the square root of the discordant count",
           2.0 < vals[3] / vals[0] < 3.0, f"ratio {vals[3]/vals[0]:.2f}")

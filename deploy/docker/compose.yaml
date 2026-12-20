@@ -1,18 +1,4 @@
-# Boussole with Ollama alongside it.
-#
-#   docker compose -f deploy/docker/compose.yaml up
-#
-# The models are not downloaded by this file. Once the stack is up, fetch them
-# once into the named volume -- several gigabytes, so it is a deliberate step:
-#
-#   docker compose -f deploy/docker/compose.yaml exec ollama ollama pull qwen2.5:7b
-#   docker compose -f deploy/docker/compose.yaml exec ollama ollama pull nomic-embed-text
-#
-# Not built or run in the environment this release was prepared in: no
-# container runtime was available there.
-
 name: boussole
-
 services:
   boussole:
     build:
@@ -20,55 +6,102 @@ services:
       dockerfile: deploy/docker/Dockerfile
     image: boussole:0.1.0
     ports:
-      - "127.0.0.1:8000:8000"     # this machine only; see deploy/ONLINE_DEMO.md to expose it
+    - 127.0.0.1:8000:8000
     environment:
-      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_HOST: ${BOUSSOLE_OLLAMA_HOST:-http://ollama:11434}
       BOUSSOLE_MODE: local
       APP_DB: /data/app.db
     volumes:
-      - boussole-data:/data
+    - boussole-data:/data
     depends_on:
-      - ollama
+    - ollama
     restart: unless-stopped
-
-  # The model server. Behind a profile, because it needs a GPU and most
-  # machines running the dashboard do not have one:
-  #   docker compose -f deploy/docker/compose.yaml --profile serving up
   serving:
-    profiles: ["serving"]
+    profiles:
+    - serving
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.serving
     image: boussole-serving:0.1.0
     command:
-      - serving/server.py
-      - --mode=sql
-      - --adapter=/models/sft_main/adapter
-      - --db=/data/base.db
-      - --host=0.0.0.0
-      - --port=8080
+    - serving/server.py
+    - --mode=sql
+    - --adapter=/models/sft_main/adapter
+    - --db=/data/base.db
+    - --host=0.0.0.0
+    - --port=8080
+    - --quantisation=nf4
+    - --device=cuda
     ports:
-      - "127.0.0.1:8080:8080"
+    - 127.0.0.1:8080:8080
     volumes:
-      # Read-only: the server must never write to the model volume.
-      - ${BOUSSOLE_MODELS:-./models}:/models:ro
-      - boussole-data:/data
+    - ${BOUSSOLE_HF_HUB:-./models/hf/hub}:/models/hf/hub:ro
+    - ${BOUSSOLE_RUNS:-./models}/sft_main/adapter:/models/sft_main/adapter:ro
+    - ${BOUSSOLE_DB:-./base.db}:/data/base.db:ro
     deploy:
       resources:
         reservations:
           devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
     restart: unless-stopped
-
+    environment:
+      HF_HOME: /models/hf
+      HF_HUB_OFFLINE: '1'
   ollama:
     image: ollama/ollama:latest
     volumes:
-      - ollama-models:/root/.ollama
-    # No port published: only Boussole needs to reach it.
+    - ollama-models:/root/.ollama
     restart: unless-stopped
-
+  agentic:
+    profiles:
+    - serving
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.serving
+    image: boussole-serving:0.1.0
+    command:
+    - serving/server.py
+    - --mode=agentic
+    - --adapter=/models/agentic_sft_main/adapter
+    - --db=/data/base.db
+    - --host=0.0.0.0
+    - --port=8081
+    - --quantisation=nf4
+    - --device=cuda
+    - --budget-steps=8
+    - --budget-queries=4
+    ports:
+    - 127.0.0.1:8081:8081
+    volumes:
+    - ${BOUSSOLE_HF_HUB:-./models/hf/hub}:/models/hf/hub:ro
+    - ${BOUSSOLE_RUNS:-./models}/agentic_sft_main/adapter:/models/agentic_sft_main/adapter:ro
+    - ${BOUSSOLE_DB:-./base.db}:/data/base.db:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
+    restart: unless-stopped
+    environment:
+      HF_HOME: /models/hf
+      HF_HUB_OFFLINE: '1'
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health',
+        timeout=4)
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
 volumes:
-  boussole-data:
-  ollama-models:
+  boussole-data: null
+  ollama-models: null

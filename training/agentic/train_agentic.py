@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import random
 import sys
 import time
@@ -53,7 +52,6 @@ for _p in _removed:
     sys.path.remove(_p)
 try:
     import torch
-    import torch.nn.functional as F
 finally:
     for _p in reversed(_removed):
         sys.path.insert(0, _p)
@@ -384,7 +382,7 @@ def train(cfg: dict, args) -> int:
         total_loss = torch.zeros((), device=device)
         total_kl = torch.zeros((), device=device)
         n_steps = 0
-        for roll, a in zip(rollouts, adv):
+        for roll, a in zip(rollouts, adv, strict=True):
             if a == 0.0 or not roll.records:
                 continue
             lp = POL.score_records(model, roll.records, device=device)

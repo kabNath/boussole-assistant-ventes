@@ -21,7 +21,6 @@ def _ensure_database() -> None:
 
 _ensure_database()
 import json
-import sys
 from pathlib import Path
 
 import chatbot_core as cc

@@ -432,6 +432,25 @@ def ollama_generator(model: str, host: str = "http://127.0.0.1:11434", timeout: 
                            "options": {"temperature": 0.0, "num_predict": 512},
                            "messages": [{"role": "system", "content": FMT.SYSTEM},
                                         {"role": "user", "content": prompt}]}).encode()
+        import os
+        if os.environ.get("BOUSSOLE_OLLAMA_TRANSPORT") == "windows-curl":
+            import subprocess
+
+            result = subprocess.run(
+                [
+                    "curl.exe", "--fail", "--silent", "--show-error",
+                    "--max-time", str(timeout),
+                    "-H", "Content-Type: application/json",
+                    "--data-binary", "@-",
+                    f"{host}/api/chat"
+                ],
+                input=body,
+                capture_output=True,
+                check=True,
+                timeout=timeout + 5
+            )
+            return json.loads(result.stdout)["message"]["content"]
+
         req = urllib.request.Request(f"{host}/api/chat", data=body,
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -616,10 +635,10 @@ def main() -> int:
             # Not a refusal: task success is defined the same way on both sides.
             # But a reader comparing the metric breakdowns underneath needs to
             # know the definitions moved.
-            print(f"  NOTE: these reports were written under different metric definitions")
+            print("  NOTE: these reports were written under different metric definitions")
             print(f"        {Path(args.compare[0]).name}: {va}")
             print(f"        {Path(args.compare[1]).name}: {vb}")
-            print(f"        task success is comparable; the per-metric breakdowns are not.\n")
+            print("        task success is comparable; the per-metric breakdowns are not.\n")
         print(f"  {a['system']:<22} {100*ra:5.1f}%")
         print(f"  {b['system']:<22} {100*rb:5.1f}%")
         print(f"  difference             {100*(rb-ra):+5.1f} points")

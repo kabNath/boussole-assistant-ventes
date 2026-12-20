@@ -36,7 +36,7 @@ try:
 except ImportError:
     print("smoke_cpu: torch is not installed. pip install torch --index-url "
           "https://download.pytorch.org/whl/cpu", file=sys.stderr)
-    raise SystemExit(2)
+    raise SystemExit(2) from None
 
 fails: list[str] = []
 checks = 0
@@ -211,7 +211,7 @@ def main() -> int:
     check("the loss covers the completion only", 0 < covered < total,
           f"{covered}/{total} positions contribute")
     first = data[0]
-    kept = [i.item() for i, m in zip(first[0], first[1]) if m.item() != -100]
+    kept = [i.item() for i, m in zip(first[0], first[1], strict=True) if m.item() != -100]
     decoded = tok.decode(kept).rstrip("\x00")
     want = json.loads(rows[0]["completion"]) if decoded.startswith("{") else None
     check("the unmasked span is the completion", decoded.startswith("{") and want is not None,
