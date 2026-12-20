@@ -66,6 +66,28 @@ class Scope(unittest.TestCase):
         self.assertTrue(verify.check("Sales of 120.25", [(self.bad, rows)])["ok"])
         self.assertEqual(cc._regional_total(self.num), 500.75)
 
+    def test_read_connections_closed(self):
+        opened = []
+        connect = sqlite3.connect
+
+        def track(*args, **kwargs):
+            con = connect(*args, **kwargs)
+            opened.append(con)
+            self.addCleanup(con.close)
+            return con
+
+        with patch.object(cc.sqlite3, "connect", side_effect=track):
+            cc.run_query(self.good)
+            self.assertEqual(cc._regional_total(self.num), 500.75)
+            with self.assertRaises(sqlite3.OperationalError):
+                with cc._connect() as con:
+                    con.execute("SELECT * FROM nonexistent_table")
+
+        self.assertEqual(len(opened), 3)
+        for con in opened:
+            with self.assertRaises(sqlite3.ProgrammingError):
+                con.execute("SELECT 1")
+
     def test_scope_and_retry(self):
         for wrong in [self.bad, self.good + " AND segment='New'", self.good + " AND sales_rep NOT LIKE 'AP%'",
                       self.good.replace("North", "East")]:

@@ -9,6 +9,7 @@ import os
 import re
 import sqlite3
 import time
+from contextlib import closing, contextmanager
 from datetime import date
 
 import pandas as pd
@@ -175,11 +176,13 @@ def _tools(intent: str = "auto"):
     return [SQL_TOOL] + ([DOCS_TOOL] if docs_ok else [])
 
 
+@contextmanager
 def _connect():
     # Read-only: no write is possible, whatever the model generates.
-    con = sqlite3.connect(f"file:{active_db()}?mode=ro", uri=True)
-    con.execute("PRAGMA query_only = ON")
-    return con
+    # SQLite's own context manager does not close the connection.
+    with closing(sqlite3.connect(f"file:{active_db()}?mode=ro", uri=True)) as con:
+        con.execute("PRAGMA query_only = ON")
+        yield con
 
 
 def run_query(sql: str):
