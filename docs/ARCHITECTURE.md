@@ -93,9 +93,14 @@ served twice.
 |---|---|---|
 | Dashboard, data explorer, schema, quality | server + SQLite | no |
 | Question to SQL, answer writing | Ollama, locally | yes |
-| Retrieval over `docs/` | Chroma + embeddings, locally | yes |
+| Retrieval over three business documents by default | Chroma + embeddings, locally | yes |
 | Numerical verification | `verify.py` | no |
 | Evaluation | `run_evals.py` | yes |
 
-Everything that does not need a model is what the online demonstration can
-run in a browser, and what continuous integration can check on a runner.
+CPU CI checks the model-free application and training machinery. The current Hugging Face Space additionally runs actual quantized SQL inference in the browser; it does not run the full RAG or agentic stack.
+
+## RAG and application behavior
+
+Default retrieval is limited to `category_sheets.md`, `discount_policy.md` and `sales_guide.md`; technical documentation is not a business policy source. Hybrid search re-ranks embedding candidates with lexical overlap. Custom folders are an explicit opt-in. See [Quickstart](QUICKSTART.md).
+
+The sidebar persists sessions, SQL rows, citations and verification metadata. Follow-up rewriting and memory, the semantic layer, time-window resolution, number checks, feedback and the answer cache support the assistant. See [HTTP API](API.md) and [known limitations](KNOWN_LIMITATIONS.md). The optional Streamlit interface and model-free legacy dashboard are retained as historical alternatives, not as the live model demo.

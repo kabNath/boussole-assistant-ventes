@@ -41,7 +41,7 @@ foreach ($tool in 'tar', 'scp', 'ssh') {
 # variants are rebuilt there from their seed, so they do not travel.
 $include = @(
     'training', 'gpu', 'deploy', 'docs', 'demo/demo_sales.csv', 'demo/README.md',
-    'START_GPU_TOMORROW.md', 'pyproject.toml', 'cli.py', 'paths.py', 'server.py',
+    'pyproject.toml', 'cli.py', 'paths.py', 'server.py',
     'pipeline.py', 'chatbot_core.py', 'store.py', 'sharing.py', 'datasets.py',
     'analytics.py', 'rag.py', 'semantic.py', 'memory.py', 'verify.py',
     'timewindow.py', 'answer_behaviour.py', 'load_data.py', 'ingest_docs.py',

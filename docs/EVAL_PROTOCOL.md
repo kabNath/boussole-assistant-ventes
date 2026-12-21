@@ -9,7 +9,7 @@ be measured before any model is swapped.
 | Artefact | Cases | Score | Status |
 |---|---|---|---|
 | `evals/report_heldout2.md` | 4 (i-01…i-04) | 4/4 = 100% | **stale** — dated 2026-11-03 17:03, predates the set being extended |
-| `evals_heldout2.log` | 16 | **14/16 = 87.5%** | the real result on the current set |
+| `archive_logs/evals_heldout2.log` | 16 | **14/16 = 87.5%** | the real result on the current set |
 | `--oracle` run, 16 cases | 16 | 16/16 | harness self-check, not a model score |
 
 `evals/cases_heldout2.json` holds 16 cases. The 4/4 figure is not wrong, it is

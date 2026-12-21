@@ -1,7 +1,7 @@
 # Running Boussole on Windows
 
 One reproducible procedure for everything that cannot run anywhere else.
-Written 2026-12-15 for `DESKTOP-R7PMBIS` (Intel i7-6700, 32 GB RAM,
+Written 2026-12-15 for a historical Windows workstation (Intel i7-6700, 32 GB RAM,
 GeForce GTX 960 4 GB, Windows 11 Pro 24H2).
 
 ## What needs this machine, and why
@@ -133,3 +133,16 @@ artefacts are `evals/report*.json` (they contain the model's answers), the
 console output of `tools\check_environment.py`, and the output of `ollama ps`.
 Copying them into `Desktop\Github correcttion\` makes them readable from the
 other session.
+
+## Current default RAG corpus
+
+The normal setup indexes the three business documents into `docs-business-v2`; rebuild an old index with `python ingest_docs.py`. A separate custom corpus can be selected for indexing and serving:
+
+```powershell
+$env:DOCS_DIR = "C:\path\to\documents"
+$env:RAG_COLLECTION = "my-documents-v1"
+python ingest_docs.py
+boussole serve
+```
+
+The evaluation and performance commands earlier in this guide are historical reproduction instructions, not requirements to publish the finished portfolio. Do not rerun the final held-out adapter test merely for presentation changes.

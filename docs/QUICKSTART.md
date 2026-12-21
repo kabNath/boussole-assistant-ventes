@@ -65,3 +65,24 @@ boussole check                 # what this environment can and cannot do
 boussole isolation             # no visitor can reach another's data
 python tools/privacy_check.py  # nothing sensitive is about to be committed
 ```
+
+## Build or rebuild the RAG index
+
+```bash
+python -m pip install ".[rag]"
+ollama pull nomic-embed-text
+python ingest_docs.py
+```
+
+Without an explicit corpus, only the three synthetic business documents are indexed.
+The default collection is now `docs-business-v2`; an old `docs` collection is left intact and is not reused automatically.
+For a custom folder, set both values for indexing **and** serving in the same shell:
+
+```bash
+export DOCS_DIR=/absolute/path/to/your/documents
+export RAG_COLLECTION=my-documents-v1
+python ingest_docs.py
+boussole serve
+```
+
+An explicit directory includes its Markdown and TXT files recursively. Do not mix technical notes or confidential documents into a public demo corpus. Keep the same embedding model between indexing and serving.

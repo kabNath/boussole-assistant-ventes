@@ -67,7 +67,7 @@ jobs:
       - name: Application tests
         run: |
           for t in test_verify test_timewindow test_intent test_margin_guard \
-                   test_execution_match test_answer_behaviour test_context_block; do
+                   test_execution_match test_answer_behaviour test_context_block test_mixed_scope test_rag_corpus; do
             python $t.py
           done
 

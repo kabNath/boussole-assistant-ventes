@@ -13,7 +13,7 @@
 | MLflow | 33 imported run records, including checkpoints and summaries | Local SQLite backend |
 | Prometheus and Grafana | Both modes scraped, dashboard rendered and an intentional outage triggered BoussoleDown | Controlled local traffic |
 | OpenTelemetry | Collector received trace IDs and expected spans for both API modes | Local OTLP debug export |
-| Model distribution | No model weights published | Local adapters required for fine-tuned inference |
+| Model distribution (21 Dec update) | Selected SQL and agentic adapters, GGUF and dataset published on Hugging Face; browser demo smoke-tested | See published artifacts in [README](../README.md); no model weights committed to GitHub |
 
 The GGUF runs used a different inference route from the adapter evaluation. The ordering on validation alone does not establish a quantisation benefit. CI checks the application and CPU paths. Inspect [GitHub Actions](https://github.com/kabNath/boussole-assistant-ventes/actions) for the status of a particular revision.
 

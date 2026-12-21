@@ -19,9 +19,12 @@ makes installs and imports slow enough to notice. Keep the venv on the Linux
 filesystem and put only caches, weights, checkpoints and results on D:.
 
 ```bash
-# Already created on the machine:
-#   /mnt/d/boussole-ml/cache  models  checkpoints  results
-# HF_HOME, PIP_CACHE_DIR and TORCH_HOME are already exported.
+# Choose a writable location with sufficient space (a mounted drive is fine).
+export BOUSSOLE_DATA="$HOME/boussole-data"
+mkdir -p "$BOUSSOLE_DATA"/{cache,models,checkpoints,results}
+export HF_HOME="$BOUSSOLE_DATA/cache/huggingface"
+export PIP_CACHE_DIR="$BOUSSOLE_DATA/cache/pip"
+export TORCH_HOME="$BOUSSOLE_DATA/cache/torch"
 
 mkdir -p ~/work && cd ~/work
 ```
@@ -36,7 +39,7 @@ cd ~/work
 git clone https://github.com/kabNath/boussole-assistant-ventes.git
 cd boussole-assistant-ventes
 git log --oneline -1          # expect the release commit
-git tag --list                # expect v0.1.0 and v0.1.1
+git tag --list                # inspect tags available in the clone
 ```
 
 Point `runs/` at the D: drive before anything writes to it. The training
@@ -45,8 +48,8 @@ repository root, so one symlink puts every one of them on D: without editing
 a config:
 
 ```bash
-ln -s /mnt/d/boussole-ml/results runs
-ls -ld runs                   # expect a link to /mnt/d/boussole-ml/results
+ln -s "$BOUSSOLE_DATA/results" runs
+ls -ld runs                   # inspect the results link
 ```
 
 ## 2. Preflight
@@ -71,11 +74,11 @@ that reaches the network and the first that touches Hugging Face.
 
 ```bash
 export BOUSSOLE_VENV=$HOME/work/boussole-venv      # Linux filesystem, not /mnt/d
-export BOUSSOLE_RUNS=/mnt/d/boussole-ml/results
+export BOUSSOLE_RUNS="$BOUSSOLE_DATA/results"
 export CUDA_TAG=cu124                              # matches the installed driver
 export MODEL_ID=Qwen/Qwen2.5-1.5B-Instruct         # Apache-2.0
 
-bash gpu/bootstrap.sh 2>&1 | tee /mnt/d/boussole-ml/results/bootstrap.log
+bash gpu/bootstrap.sh 2>&1 | tee "$BOUSSOLE_RUNS/bootstrap.log"
 ```
 
 Weights land under `HF_HOME`, which is already on D:. Check at the end:
@@ -123,7 +126,7 @@ Ten steps on the real GPU, to prove the machinery runs before spending an hour
 on it. It is a test of the training code and not a result about any model.
 
 ```bash
-bash gpu/smoke_test.sh 2>&1 | tee /mnt/d/boussole-ml/results/smoke.log
+bash gpu/smoke_test.sh 2>&1 | tee "$BOUSSOLE_RUNS/smoke.log"
 nvidia-smi --query-gpu=memory.used,memory.total --format=csv
 ```
 
@@ -195,7 +198,7 @@ improvement, and the size of the trade is a measurement.
 
 ```bash
 bash gpu/collect_results.sh                # packs what should travel back
-ls -la /mnt/d/boussole-ml/results/
+ls -la "$BOUSSOLE_RUNS/"
 ```
 
 ## What is not here

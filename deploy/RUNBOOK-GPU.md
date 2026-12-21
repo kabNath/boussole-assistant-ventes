@@ -1,6 +1,6 @@
 # Industrialisation runbook — RTX 4090
 
-This historical procedure covers the path from local adapters to optional distribution. The [final evaluation](../results/2026-12-19-final/README.md) is complete. Skip step 7 for the evaluated adapters. The test split is now consumed. Step 8 was outside the portfolio release and the model weights remain private.
+This historical procedure covers the path from local adapters to optional distribution. The [final evaluation](../results/2026-12-19-final/README.md) is complete. Skip step 7 for the evaluated adapters. The test split is now consumed. Step 8 was outside the 19 December evaluation run. The selected adapters and GGUF were published separately on Hugging Face on 21 December; see [README](../README.md). Do not republish or rerun the held-out test as part of repository maintenance.
 
 For the tested deployment scope see [status](STATUS.md). Use the [Compose guide](docker/LOCAL-INTEGRATION.md) for the local RAG and tracing configuration.
 
@@ -8,8 +8,9 @@ For the tested deployment scope see [status](STATUS.md). Use the [Compose guide]
 
 ```bash
 cd ~/work/boussole-agentic          # the existing worktree; do not git pull here
-export BOUSSOLE_RUNS=/mnt/d/boussole-ml/results
-export HF_HOME=/mnt/d/boussole-ml/cache
+export BOUSSOLE_DATA="$HOME/boussole-data"  # select a spacious host path
+export BOUSSOLE_RUNS="$BOUSSOLE_DATA/results"
+export HF_HOME="$BOUSSOLE_DATA/cache"
 nvidia-smi --query-gpu=memory.free,memory.total --format=csv
 ```
 
@@ -29,7 +30,7 @@ cheaper to recover from than to regret:
 
 ```bash
 ls -d $BOUSSOLE_RUNS/{sft_main,agentic_sft_main,grpo_main,teacher_sft_main}/adapter
-tar -czf /mnt/d/boussole-ml/adapters-backup-$(date +%Y%m%d).tar.gz \
+tar -czf "$BOUSSOLE_DATA/adapters-backup-$(date +%Y%m%d).tar.gz" \
     -C $BOUSSOLE_RUNS sft_main agentic_sft_main grpo_main teacher_sft_main
 ```
 

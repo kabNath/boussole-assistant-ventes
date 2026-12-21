@@ -11,9 +11,14 @@ from pathlib import Path
 
 import numpy as np
 
-DOCS_DIR = os.environ.get("DOCS_DIR", "docs")
+from paths import asset_dir
+
+DOCS_DIR = os.environ.get("DOCS_DIR") or str(asset_dir("docs"))
+BUSINESS_DOCS = ("category_sheets.md", "discount_policy.md", "sales_guide.md")
 CHROMA_DIR = os.environ.get("CHROMA_DIR", "chroma_db")
-COLLECTION = os.environ.get("RAG_COLLECTION", "docs")
+# Use a new default collection so a previously indexed technical README is
+# not silently retrieved after the corpus change. Leave old collections intact.
+COLLECTION = os.environ.get("RAG_COLLECTION", "docs-business-v2")
 EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "nomic-embed-text")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 KEEP_ALIVE = os.environ.get("OLLAMA_KEEP_ALIVE", "30m")   # keeps the models loaded between questions
@@ -90,16 +95,26 @@ def _collection():
     return _client().get_collection(COLLECTION)
 
 
+def corpus_files(docs_dir=None):
+    """Default: shipped business policies only. Explicit paths opt into a custom corpus."""
+    root = Path(docs_dir if docs_dir is not None else DOCS_DIR)
+    if docs_dir is None and not os.environ.get("DOCS_DIR"):
+        files = [root / name for name in BUSINESS_DOCS]
+        missing = [p.name for p in files if not p.is_file()]
+        if missing:
+            raise FileNotFoundError(f"Missing demo business documents: {', '.join(missing)}")
+        return files
+    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".txt"})
+
+
 def build_index(docs_dir=None):
     """(Re)builds the whole index. Embeddings are computed before touching the old index:
     if Ollama fails, the existing index stays intact."""
-    docs_dir = Path(docs_dir or DOCS_DIR)
     chunks = []
-    for f in sorted(docs_dir.rglob("*")):
-        if f.suffix.lower() in {".md", ".txt"}:
-            chunks += chunk_text(f.read_text(encoding="utf-8"), f.name)
+    for f in corpus_files(docs_dir):
+        chunks += chunk_text(f.read_text(encoding="utf-8"), f.name)
     if not chunks:
-        raise SystemExit(f"No .md or .txt document found in '{docs_dir}'.")
+        raise SystemExit(f"No .md or .txt document found in '{docs_dir or DOCS_DIR}'.")
     texts = [f"search_document: {c['heading']}\n{c['text']}" for c in chunks]
     vecs = _normalize(_embed_texts(texts))
 

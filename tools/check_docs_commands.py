@@ -17,7 +17,7 @@ So this reads the documentation, extracts every command block, and checks:
   * every bash script and python module it names exists;
   * no PowerShell command assigns a reserved automatic variable.
 
-    python tools/check_docs_commands.py START_GPU_TOMORROW.md
+    python tools/check_docs_commands.py docs/QUICKSTART.md
     python tools/check_docs_commands.py            # every .md that has commands
 """
 from __future__ import annotations

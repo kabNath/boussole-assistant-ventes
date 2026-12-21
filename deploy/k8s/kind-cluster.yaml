@@ -1,9 +1,8 @@
 # A local cluster for WSL2, so the manifests above can actually be applied.
 #
-# STATUS: IMPLEMENTED. Kind runs on Docker, and no container runtime has been
-# reachable in any environment this was written in, so this has never created
-# a cluster. The procedure for doing so on the RTX 4090 machine is in
-# deploy/VERIFY.md.
+# Historical WSL2 example. The local CPU kind deployment was exercised on
+# 18 December 2026 using a separate mount configuration. Edit hostPath to
+# your actual local results directory before creating a cluster. See STATUS.md.
 #
 # Kind does NOT give pods access to the GPU: the NVIDIA device plugin needs
 # work beyond this file, and on WSL2 it is awkward. Install the chart with

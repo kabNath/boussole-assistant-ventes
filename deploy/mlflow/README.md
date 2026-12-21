@@ -1,6 +1,6 @@
 # MLflow tracking
 
-**STATUS: IMPLEMENTED.** No MLflow server has received a run from this project.
+**STATUS: locally exercised.** The 19 December exercise imported 33 run records including checkpoints and summaries. See [deployment status](../STATUS.md). The local tracking database remains outside Git.
 
 ## What is already recorded without it
 
@@ -19,9 +19,11 @@ training run lost to a dashboard outage is a bad trade.
 
 ```bash
 pip install mlflow
+export BOUSSOLE_MLFLOW_DIR="$HOME/boussole-data/mlflow"
+mkdir -p "$BOUSSOLE_MLFLOW_DIR/artifacts"
 mlflow server --host 127.0.0.1 --port 5000 \
-  --backend-store-uri sqlite:////mnt/d/boussole-ml/mlflow/mlflow.db \
-  --artifacts-destination /mnt/d/boussole-ml/mlflow/artifacts
+  --backend-store-uri "sqlite:///$BOUSSOLE_MLFLOW_DIR/mlflow.db" \
+  --artifacts-destination "$BOUSSOLE_MLFLOW_DIR/artifacts"
 ```
 
 SQLite as the backend store, deliberately: one machine, one user, no database

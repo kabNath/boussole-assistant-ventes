@@ -72,6 +72,7 @@ jobs:
           python test_answer_behaviour.py
           python test_context_block.py
           python test_mixed_scope.py
+          python test_rag_corpus.py
       - name: Isolation gate (shared deployment)
         run: python tools/check_isolation.py
       - name: Privacy check

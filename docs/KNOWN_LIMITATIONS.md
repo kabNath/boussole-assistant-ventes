@@ -41,7 +41,7 @@ broken", not as a measurement of quality.
   shows its query so you can see which question was really answered.
 * **Retrieval covers the three documents in `docs/`.** It is a demonstration of
   the mechanism, not a knowledge base.
-* The dashboard can run on CPU. The adapter serving profile requests an NVIDIA GPU. The evaluated adapters remain private.
+* The dashboard can run on CPU. The adapter serving profile requests an NVIDIA GPU. The selected adapters are published separately on Hugging Face (see the root README); raw generations, checkpoints and runtime logs are not bundled here.
 * The SQL checker cannot validate arbitrary intent. Review generated filters and joins. The [held-out adapter results](../results/2026-12-19-final/README.md) quantify the remaining errors.
 
 ## Shared mode is not authentication
@@ -79,7 +79,4 @@ need rethinking if it did.
 
 ## The online demonstration
 
-It runs the dashboard and the data explorer, not the assistant, because a
-static page has no model. Its Assistant tab says so and shows recorded
-exchanges instead. Those were recorded against the original dataset, not the
-synthetic one, so their figures do not match the dashboard beside them.
+The [current Hugging Face Space](https://huggingface.co/spaces/Nathan226/Boussole-Demo) runs the SQL model in the browser, not the full RAG or agentic stack. Browser smoke tests do not establish general accuracy or security. The [legacy offline dashboard](../deploy/demo/README.md) instead shows recorded exchanges from an earlier dataset; its figures do not necessarily match the synthetic dashboard.

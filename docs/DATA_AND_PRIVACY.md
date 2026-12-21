@@ -12,7 +12,7 @@ below exist to keep it that way once real data is in play elsewhere.
 | Rows / period | 1000, 2023-01-01 → 2024-01-01 | 3651, 2023-01-01 → 2024-12-31 |
 | Purpose | **evaluation baseline** | **public demonstration** |
 | Licence | not stated at source; not redistributed here | ours, no restriction |
-| In Git | tracked | CSV tracked, `.db` ignored (regenerable) |
+| In Git | not distributed | CSV tracked, `.db` ignored (regenerable) |
 
 They are deliberately not merged. The 14/16 evaluation result was measured on
 `sales.db`; replacing it would change every gold answer and silently invalidate
@@ -93,19 +93,18 @@ stale answer:
 |---|---|
 | `sales_data.csv` | `sales.db` |
 | `demo/demo_sales.csv` | `demo/demo_sales.db` |
-| `docs/*.md` | `chroma_db/` |
+| Three demo business documents (or an explicit custom corpus) | `chroma_db/` |
 | `evals/cases*.json` | `evals/report*.json`, `evals/report*.md` |
 | `tools/make_demo_dataset.py` | `app.db`, `*.db-journal`, `*-wal`, `*-shm` |
 
-`sales.db` is the one deliberate exception: it is generated, but it stays
-tracked because reproducing the 14/16 baseline requires that exact file.
+`sales.db` is not distributed because the original dataset license could not be confirmed. The historical 14/16 baseline is retained as a reported result, not reproducible from this repository alone.
 
 Rebuild commands:
 
 ```bash
 python load_data.py sales_data.csv --db sales.db
 python tools/make_demo_dataset.py && python load_data.py demo/demo_sales.csv --db demo/demo_sales.db
-python ingest_docs.py        # rebuilds the vector store from docs/
+python ingest_docs.py        # rebuilds the default business corpus index
 ```
 
 ## 5. What must never reach Git

@@ -139,7 +139,7 @@ def cache_key(question: str) -> str:
     # The dataset is part of the key: the same question against two datasets has
     # two different answers, and in shared mode they belong to two visitors.
     db = cc.active_db()
-    parts = ["scoped-mixed-v1", normalize_question(question), cc.MODEL, cc.reference_date()[0], db, str(_mtime(db)),
+    parts = ["scoped-mixed-v2-business-corpus", rag.COLLECTION, normalize_question(question), cc.MODEL, cc.reference_date()[0], db, str(_mtime(db)),
              str(_mtime(semantic.SEM_DIR / "metrics.json")), str(_mtime(semantic.SEM_DIR / "examples.json"))]
     docs = Path(rag.DOCS_DIR)
     parts += [f"{f.name}:{_mtime(f)}" for f in sorted(docs.rglob("*")) if f.is_file()] if docs.exists() else []

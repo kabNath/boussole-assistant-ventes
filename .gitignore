@@ -16,8 +16,7 @@ server.err.log
 *.sqlite3-journal
 
 # Generated databases. Rebuilt by load_data.py from the CSV that IS the source.
-# sales.db stays tracked on purpose: the 14/16 evaluation baseline was measured
-# on it, so reproducing that number requires the exact file.
+# The unlicensed historical sales.db is not distributed (see below).
 demo/*.db
 
 # Tunnels and local serving logs: a quick-tunnel URL is effectively a credential.
