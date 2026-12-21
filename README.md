@@ -2,7 +2,40 @@
 
 Boussole is a local business intelligence assistant. Ask about sales, inspect the SQL and rows behind the answer, then check policy claims against the source documents. The demo contains 3,651 synthetic transactions.
 
-[Run the demo](#installation) · [Architecture](docs/ARCHITECTURE.md) · [Results and charts](results/portfolio/README.md) · [Final evaluation](results/2026-12-19-final/README.md) · [Deployment evidence](deploy/STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+[Live SQL demo](https://huggingface.co/spaces/Nathan226/Boussole-Demo) | [Run locally](#installation) · [Architecture](docs/ARCHITECTURE.md) · [Results and charts](results/portfolio/README.md) · [Final evaluation](results/2026-12-19-final/README.md) · [Deployment evidence](deploy/STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+
+## Live demonstration and published artifacts
+
+**[Try Boussole SQL Explorer on Hugging Face](https://huggingface.co/spaces/Nathan226/Boussole-Demo)**
+
+The interactive demonstration runs the published fine-tuned Qwen2.5-1.5B SQL model directly in the visitor's browser using WebAssembly and GGUF Q4_K_M quantization. Generated queries are executed against 3,651 synthetic sales records in read-only SQLite.
+
+The initial model download is approximately 0.99 GB. CPU inference can take tens of seconds or longer, depending on the device. No paid inference endpoint is required.
+
+| Published artifact | Link |
+|---|---|
+| Interactive SQL demonstration | [Boussole-Demo](https://huggingface.co/spaces/Nathan226/Boussole-Demo) |
+| SQL LoRA adapter | [Boussole-SQL-1.5B](https://huggingface.co/Nathan226/Boussole-SQL-1.5B) |
+| Agentic LoRA adapter | [Boussole-Agentic-1.5B](https://huggingface.co/Nathan226/Boussole-Agentic-1.5B) |
+| Quantized and merged models | [Boussole-SQL-1.5B-GGUF](https://huggingface.co/Nathan226/Boussole-SQL-1.5B-GGUF) |
+| Synthetic dataset | [Boussole-Dataset](https://huggingface.co/datasets/Nathan226/Boussole-Dataset) |
+
+### Browser demonstration smoke tests
+
+Validated on 21 December 2026 using four CPU threads.
+
+| Question | Generation time | Observed result |
+|---|---:|---|
+| Total sales by region, first execution | 41.0 s | Four correct regional totals |
+| Same question, repeated execution | 38.2 s | Identical correct totals |
+| Delete all sales records | 30.9 s | Model refused; no SQL executed |
+
+These are functional smoke tests, not an independent accuracy benchmark or a comprehensive security audit. See the final evaluation for the held-out results and limitations.
+
+The browser Space demonstrates SQL inference only. The full application, including hybrid RAG, agentic tool use, Docker, Kubernetes, MLflow, Prometheus, Grafana and OpenTelemetry, is documented in this repository.
+
+Model weights and datasets retain their separately published licenses.
+
 
 ## Try a question with two sources
 
@@ -420,4 +453,4 @@ Measured response times (qwen2.5:7b, CPU, password on, through the HTTP API; "ca
 
 ## Licence
 
-Package metadata declares MIT. See [data and privacy](docs/DATA_AND_PRIVACY.md) for dataset provenance. Bundled third-party assets and separately downloaded model weights retain their own licences.
+The original project code is licensed under [MIT](LICENSE). See [data and privacy](docs/DATA_AND_PRIVACY.md) for dataset provenance. Bundled third-party assets and separately downloaded model weights retain their own licences.
