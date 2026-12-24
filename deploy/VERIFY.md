@@ -133,13 +133,24 @@ nobody knows is wrong. `BoussoleRejectingRequests` is the easy one: start the
 server with `--queue-limit 1`, run the benchmark at concurrency 8, and watch
 the rule go pending and then firing.
 
-## 7. OpenTelemetry — IMPLEMENTED, and honestly so
+## 7. OpenTelemetry — VERIFIED (local Docker Compose, 19 December 2026)
 
-The server emits no traces. The collector config is ready; the application is
-not instrumented. Running a collector against it would show metrics it already
-exposes through Prometheus and no traces at all, which is not a verification of
-anything. **Leave this as IMPLEMENTED** until the server is instrumented, and
-say so rather than running a collector and calling it tracing.
+The SQL and agentic serving APIs are instrumented through
+[`serving/boussole_otel.py`](../serving/boussole_otel.py). OTLP export is opt-in
+via `OTEL_EXPORTER_OTLP_ENDPOINT`; the instrumentation covers HTTP requests,
+queue wait, SQL generation and execution, and agent generation and steps.
+Request text, raw SQL, rows and exception bodies are not attached to spans.
+
+The 19 December integration run sent real requests to both serving modes.
+The collector's local debug exporter recorded their trace IDs and expected
+spans. This is the verification criterion: matching request traces in the
+collector, not merely a running collector.
+
+See [deployment status](STATUS.md) and the
+[final deployment report](../results/2026-12-19-final/README.md).
+This validates the local Compose OTLP path only. Grafana's Kubernetes panels
+use Prometheus metrics; no persistent trace backend, Kubernetes trace export,
+or tracing of the dashboard application itself is claimed.
 
 ## 8. CI — IMPLEMENTED → TESTED
 
