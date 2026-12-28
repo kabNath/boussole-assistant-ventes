@@ -58,7 +58,7 @@ Final held-out evaluation: 139 cases (19 Dec 2026). Different systems and denomi
 
 The conditional agent score is not overall accuracy. Novel schemas, malformed actions and exhausted budgets remain major limitations. The final adapter evaluation is distinct from the earlier validation and the browser's Q4_K_M inference. [Full results and limitations](results/2026-12-19-final/README.md) · [Development history](results/DEVELOPMENT_HISTORY.md).
 
-![Grafana local serving metrics](results/2026-12-19-final/grafana.webp)
+
 
 Functional deployment checks used one RTX 4090 under Docker, a local **CPU** kind cluster, 33 imported MLflow run records, a controlled Prometheus alert and real OTLP traces. They do not establish production availability or cluster GPU performance. [Deployment evidence](deploy/STATUS.md).
 
